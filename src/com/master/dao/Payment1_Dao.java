@@ -1,23 +1,53 @@
-/*
- * Decompiled with CFR 0.152.
- */
 package com.master.dao;
 
 import com.DB.DBConnection;
 import com.master.model.Payment1Model;
 import com.master.util.CoreData;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.sql.Timestamp;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 
 public class Payment1_Dao {
     DBConnection connection = new DBConnection();
-    Connection conn = this.connection.getConnection();
+
+    private String toDbDate(String d) {
+        if (d == null || d.trim().isEmpty()) {
+            return d;
+        }
+        String trimmed = d.trim();
+        if (trimmed.matches("\\d{4}-\\d{2}-\\d{2}.*")) {
+            return trimmed.substring(0, 10);
+        }
+        try {
+            return CoreData.getDateFormatAsDb(trimmed);
+        } catch (Exception e) {
+            return trimmed;
+        }
+    }
+
+    private BigDecimal subtractNonNegative(String currentAmt, String paidAmt) {
+        BigDecimal cur = BigDecimal.ZERO;
+        BigDecimal paid = BigDecimal.ZERO;
+        try {
+            if (currentAmt != null && !currentAmt.trim().isEmpty()) {
+                cur = new BigDecimal(currentAmt.trim());
+            }
+        } catch (Exception ignored) {}
+        try {
+            if (paidAmt != null && !paidAmt.trim().isEmpty()) {
+                paid = new BigDecimal(paidAmt.trim());
+            }
+        } catch (Exception ignored) {}
+        BigDecimal res = cur.subtract(paid);
+        if (res.compareTo(BigDecimal.ZERO) < 0) {
+            res = BigDecimal.ZERO;
+        }
+        return res.setScale(2, RoundingMode.HALF_UP);
+    }
 
     public Payment1Model FetchspareMaterial12(String transporter_code) {
         Payment1Model bean1 = new Payment1Model();
@@ -28,18 +58,13 @@ public class Payment1_Dao {
         ArrayList<String> commision2 = new ArrayList<String>();
         ArrayList<String> remaining_amount2 = new ArrayList<String>();
         ArrayList<String> date2 = new ArrayList<String>();
+        PreparedStatement pst1 = null;
+        ResultSet rs1 = null;
         try {
-            boolean sno = true;
-            PreparedStatement psttn = this.conn.prepareStatement("select transporter_name from transporter_master where transporter_no = '" + transporter_code + "'");
-            ResultSet rs = psttn.executeQuery();
-            System.out.println("pstn: " + psttn);
-            String transporter_name = "";
-            while (rs.next()) {
-                transporter_name = rs.getString(1);
-            }
-            PreparedStatement pst1 = this.conn.prepareStatement("select * from commission  where transporter_code='" + transporter_code + "' and remaining_amount > 0 ");
-            System.out.println("SQL:" + pst1);
-            ResultSet rs1 = pst1.executeQuery();
+            Connection conn = this.connection.getConnection();
+            pst1 = conn.prepareStatement("SELECT * FROM commission WHERE transporter_code = ? AND CAST(remaining_amount AS DECIMAL(14,2)) > 0");
+            pst1.setString(1, transporter_code);
+            rs1 = pst1.executeQuery();
             while (rs1.next()) {
                 trip_id2.add(rs1.getString("trip_id"));
                 updown_id2.add(rs1.getString("updown_id"));
@@ -56,159 +81,144 @@ public class Payment1_Dao {
             bean1.setCommision2(commision2);
             bean1.setRemaining_amount2(remaining_amount2);
             bean1.setDate2(date2);
-            return bean1;
-        }
-        catch (Exception e) {
+        } catch (Exception e) {
             e.printStackTrace();
-            return bean1;
+        } finally {
+            DBConnection.closeQuietly(rs1, pst1);
+            DBConnection.closeConnection();
         }
+        return bean1;
     }
 
     public String inserttransporterpaymentv(Payment1Model dpb) {
-        String response = "";
-        String stringValue = "";
+        String response = "fail";
+        PreparedStatement preparedStatement3 = null;
+        ResultSet resultSet2 = null;
+        PreparedStatement pstcx9 = null;
+        PreparedStatement pst31 = null;
+        PreparedStatement pst331 = null;
         try {
-            PreparedStatement preparedStatement3 = this.conn.prepareStatement("select  max(SUBSTRING(Documentsno,-4)) as myval1 from transportercreditdebit");
-            String mystr2 = "";
-            int myval2 = 0;
-            ResultSet resultSet2 = preparedStatement3.executeQuery();
+            Connection conn = this.connection.getConnection();
+            preparedStatement3 = conn.prepareStatement("SELECT MAX(CAST(SUBSTRING(Documentsno, -4) AS UNSIGNED)) AS myval1 FROM transportercreditdebit");
+            int myval2 = 1;
+            resultSet2 = preparedStatement3.executeQuery();
             if (resultSet2.next()) {
                 try {
-                    mystr2 = resultSet2.getString("myval1");
-                    myval2 = Integer.parseInt(mystr2);
-                    ++myval2;
-                }
-                catch (Exception e) {
+                    String mystr2 = resultSet2.getString("myval1");
+                    if (mystr2 != null && !mystr2.trim().isEmpty()) {
+                        myval2 = Integer.parseInt(mystr2.trim()) + 1;
+                    }
+                } catch (Exception e) {
                     myval2 = 1;
-                    mystr2 = "";
                 }
             }
-            stringValue = String.valueOf(myval2);
+            String stringValue = String.valueOf(myval2);
             String ap = "TP";
-            stringValue = stringValue.length() == 1 ? "HSL/RTP/" + ap + "/000" + stringValue : (stringValue.length() == 2 ? "HSL/RTP/" + ap + "/00" + stringValue : (stringValue.length() == 3 ? "HSL/RTP/" + ap + "/0" + stringValue : "HSL/RTP/" + ap + "/" + stringValue));
+            stringValue = stringValue.length() == 1 ? "HSL/RTP/" + ap + "/000" + stringValue
+                    : (stringValue.length() == 2 ? "HSL/RTP/" + ap + "/00" + stringValue
+                    : (stringValue.length() == 3 ? "HSL/RTP/" + ap + "/0" + stringValue
+                    : "HSL/RTP/" + ap + "/" + stringValue));
             dpb.setVoucher_no(stringValue);
+
             String dealercode = "";
-            Timestamp date = new Timestamp(new Date().getTime());
-            boolean q = false;
-            String s = "";
             String name = "";
             String name_id = "";
             try {
-                s = dpb.getTransporter_name();
-                String[] parts = s.split("-");
-                dealercode = parts[1];
-                name = parts[0];
-                name_id = parts[1];
-            }
-            catch (Exception e) {
-                s = "";
-            }
+                String s = dpb.getTransporter_name();
+                if (s != null && s.contains("-")) {
+                    String[] parts = s.split("-");
+                    name = parts[0].trim();
+                    dealercode = parts[1].trim();
+                    name_id = parts[1].trim();
+                } else if (s != null) {
+                    name = s.trim();
+                }
+            } catch (Exception ignored) {}
+
             try {
-                if (dpb.getPaymod().equals("1")) {
+                if ("1".equals(dpb.getPaymod())) {
                     dpb.setTotal_amount(dpb.getNet_amount());
                 }
-            }
-            catch (Exception e) {
-                // empty catch block
-            }
-            PreparedStatement pstcx9 = this.conn.prepareStatement("insert into transporterpayment(Invoiceno,transporter_name,transporter_address,paidamount,pay_mode,CHECK_date,check_no,card_trn_id,insurance_comp,paybycash,paybycheque,paybycredit,date,particular,bankname,receiptno,verifyby,transporter_id) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+            } catch (Exception ignored) {}
+
+            String payDateDb = toDbDate(dpb.getPayment_date());
+            String paybycash = dpb.getTotal_amount();
+
+            pstcx9 = conn.prepareStatement(
+                "INSERT INTO transporterpayment(Invoiceno,transporter_name,transporter_address,paidamount,pay_mode,CHECK_date,check_no,card_trn_id,insurance_comp,paybycash,paybycheque,paybycredit,date,particular,bankname,receiptno,verifyby,transporter_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+            );
             pstcx9.setString(1, stringValue);
             pstcx9.setString(2, name);
             pstcx9.setString(3, "");
-            String paybycash = dpb.getTotal_amount();
-            System.out.println(dpb.getTotal_amount());
             pstcx9.setString(4, paybycash);
             pstcx9.setString(5, dpb.getPaymod());
             try {
-                pstcx9.setString(6, CoreData.getDateFormatAsDb(dpb.getCheque_date()));
-            }
-            catch (Exception e) {
+                String chqDate = dpb.getCheque_date();
+                pstcx9.setString(6, (chqDate != null && !chqDate.trim().isEmpty()) ? toDbDate(chqDate) : null);
+            } catch (Exception e) {
                 pstcx9.setString(6, null);
             }
-            try {
-                pstcx9.setString(7, dpb.getCheque_no());
-            }
-            catch (Exception e) {
-                pstcx9.setString(7, null);
-            }
-            try {
-                pstcx9.setString(8, dpb.getTranscation_id());
-            }
-            catch (Exception e) {
-                pstcx9.setString(8, "");
-            }
+            pstcx9.setString(7, dpb.getCheque_no());
+            pstcx9.setString(8, dpb.getTranscation_id() != null ? dpb.getTranscation_id() : "");
             pstcx9.setString(9, "");
-            if (dpb.getPaymod().equals("1")) {
-                pstcx9.setString(10, paybycash);
-            } else {
-                pstcx9.setString(10, "");
-            }
-            if (dpb.getPaymod().equals("3")) {
-                pstcx9.setString(11, paybycash);
-            } else {
-                pstcx9.setString(11, "");
-            }
-            if (dpb.getPaymod().equals("4")) {
-                pstcx9.setString(12, paybycash);
-            } else {
-                pstcx9.setString(12, "");
-            }
-            pstcx9.setString(13, CoreData.getDateFormatAsDb(dpb.getPayment_date()));
-            pstcx9.setString(14, dpb.getRemark());
-            try {
-                pstcx9.setString(15, dpb.getBankname());
-            }
-            catch (Exception e) {
-                pstcx9.setString(15, "");
-            }
+            pstcx9.setString(10, "1".equals(dpb.getPaymod()) ? paybycash : "");
+            pstcx9.setString(11, "3".equals(dpb.getPaymod()) ? paybycash : "");
+            pstcx9.setString(12, "4".equals(dpb.getPaymod()) ? paybycash : "");
+            pstcx9.setString(13, payDateDb);
+            pstcx9.setString(14, dpb.getRemark() != null ? dpb.getRemark() : "");
+            pstcx9.setString(15, dpb.getBankname() != null ? dpb.getBankname() : "");
             pstcx9.setString(16, stringValue);
-            try {
-                pstcx9.setString(17, dpb.getVerifyby());
-            }
-            catch (Exception e) {
-                pstcx9.setString(17, "");
-            }
-            try {
-                pstcx9.setString(18, dealercode);
-            }
-            catch (Exception e) {
-                pstcx9.setString(18, "");
-            }
-            System.out.println("q4" + pstcx9);
-            int j9s = pstcx9.executeUpdate();
-            PreparedStatement pst31 = this.conn.prepareStatement("Insert into transportercreditdebit(Transporter_code, Date, Documentsno,Remark,Typecode,type,Amount,Name) VALUES ('" + dealercode + "','" + CoreData.getDateFormatAsDb(dpb.getPayment_date()) + "','" + stringValue + "','Payment to Transporter','201','Debit','" + dpb.getTotal_amount() + "','" + name + "')");
-            System.out.println("pst31--" + pst31);
-            int i = pst31.executeUpdate();
+            pstcx9.setString(17, dpb.getVerifyby() != null ? dpb.getVerifyby() : "");
+            pstcx9.setString(18, dealercode);
+            pstcx9.executeUpdate();
+
+            pst31 = conn.prepareStatement(
+                "INSERT INTO transportercreditdebit(Transporter_code, Date, Documentsno, Remark, Typecode, type, Amount, Name) VALUES (?,?,?,'Payment to Transporter','201','Debit',?,?)"
+            );
+            pst31.setString(1, dealercode);
+            pst31.setString(2, payDateDb);
+            pst31.setString(3, stringValue);
+            pst31.setString(4, paybycash);
+            pst31.setString(5, name);
+            pst31.executeUpdate();
+
             String paymod = "";
-            switch (dpb.getPaymod()) {
-                case "1": {
-                    paymod = "cash";
-                    break;
-                }
-                case "3": {
-                    paymod = "Cheque ";
-                    break;
-                }
-                case "4": {
-                    paymod = "NEFT";
-                    break;
-                }
-                default: {
-                    paymod = "";
-                }
+            if ("1".equals(dpb.getPaymod())) {
+                paymod = "cash";
+            } else if ("3".equals(dpb.getPaymod())) {
+                paymod = "Cheque";
+            } else if ("4".equals(dpb.getPaymod())) {
+                paymod = "NEFT";
             }
-            PreparedStatement pst331 = this.conn.prepareStatement("Insert into diley_cashreport(Customercode, Date, Documentsno,Remark,Typecode,type,Amount,Name,emp_id,cash_source,form_source) VALUES ('" + dealercode + "','" + CoreData.getDateFormatAsDb(dpb.getPayment_date()) + "','" + stringValue + "','" + dpb.getRemark() + "','201','Credit','" + dpb.getTotal_amount() + "','" + name + "','" + name_id + "','" + paymod + "','Transporter Payment Form')");
-            System.out.println("pst331--" + pst31);
-            int j = pst331.executeUpdate();
-            System.out.println("pst331--------------" + pst31);
-            System.out.println();
-            i = 0;
-            while (i < dpb.getLr_number2().size()) {
-                try {
-                    System.out.println(">>>>>" + dpb.getCommcheck()[i]);
-                    if (!dpb.getCommcheck()[i].equals("") && !dpb.getCommcheck()[i].equals(null)) {
-                        PreparedStatement pstcx99 = this.conn.prepareStatement("insert into transporter_payment_details(suppliername,date,invoiceno,balanceamount,paidamount,voucherno,suppcode) values(?,?,?,?,?,?,?)");
-                        System.out.println("For");
+
+            // Money OUT (payout to transporter) must be Debit / Typecode 101 in Daily Cash Report
+            pst331 = conn.prepareStatement(
+                "INSERT INTO diley_cashreport(Customercode, Date, Documentsno, Remark, Typecode, type, Amount, Name, emp_id, cash_source, form_source) VALUES (?,?,?,?,'101','Debit',?,?,?,?,'Transporter Payment Form')"
+            );
+            pst331.setString(1, dealercode);
+            pst331.setString(2, payDateDb);
+            pst331.setString(3, stringValue);
+            pst331.setString(4, dpb.getRemark() != null ? dpb.getRemark() : "");
+            pst331.setString(5, paybycash);
+            pst331.setString(6, name);
+            pst331.setString(7, name_id);
+            pst331.setString(8, paymod);
+            pst331.executeUpdate();
+
+            if (dpb.getLr_number2() != null && dpb.getCommcheck() != null) {
+                for (int i = 0; i < dpb.getLr_number2().size(); i++) {
+                    if (i >= dpb.getCommcheck().length) break;
+                    String chk = dpb.getCommcheck()[i];
+                    if (chk == null || chk.trim().isEmpty()) continue;
+
+                    PreparedStatement pstcx99 = null;
+                    PreparedStatement pst = null;
+                    ResultSet rst = null;
+                    PreparedStatement pst11 = null;
+                    try {
+                        pstcx99 = conn.prepareStatement(
+                            "INSERT INTO transporter_payment_details(suppliername,date,invoiceno,balanceamount,paidamount,voucherno,suppcode) VALUES(?,?,?,?,?,?,?)"
+                        );
                         pstcx99.setString(1, name);
                         pstcx99.setString(2, dpb.getDate2().get(i));
                         pstcx99.setString(3, dpb.getLr_number2().get(i));
@@ -217,359 +227,371 @@ public class Payment1_Dao {
                         pstcx99.setString(6, stringValue);
                         pstcx99.setString(7, dealercode);
                         pstcx99.executeUpdate();
-                        System.out.println("SQL:" + pstcx99);
-                    }
-                }
-                catch (Exception e) {
-                    e.printStackTrace();
-                }
-                ++i;
-            }
-            i = 0;
-            while (i < dpb.getLr_number2().size()) {
-                String amt = "";
-                try {
-                    System.out.println(">>>>>" + dpb.getCommcheck()[i]);
-                    if (!dpb.getCommcheck()[i].equals("") && !dpb.getCommcheck()[i].equals(null)) {
-                        PreparedStatement pst = this.conn.prepareStatement("SELECT * FROM  commission where LR_no='" + dpb.getLr_number2().get(i) + "'");
-                        ResultSet rst = pst.executeQuery();
-                        System.out.println("pst: " + pst);
+
+                        boolean hasTrip = dpb.getTrip_id2() != null && i < dpb.getTrip_id2().size()
+                                && dpb.getTrip_id2().get(i) != null && !dpb.getTrip_id2().get(i).trim().isEmpty();
+
+                        if (hasTrip) {
+                            pst = conn.prepareStatement("SELECT remaining_amount FROM commission WHERE LR_no = ? AND transporter_code = ? AND trip_id = ?");
+                            pst.setString(1, dpb.getLr_number2().get(i));
+                            pst.setString(2, dealercode);
+                            pst.setString(3, dpb.getTrip_id2().get(i));
+                        } else {
+                            pst = conn.prepareStatement("SELECT remaining_amount FROM commission WHERE LR_no = ? AND transporter_code = ?");
+                            pst.setString(1, dpb.getLr_number2().get(i));
+                            pst.setString(2, dealercode);
+                        }
+                        rst = pst.executeQuery();
                         if (rst.next()) {
-                            amt = rst.getString("remaining_amount");
-                            String amt1 = dpb.getRemaining_amount2().get(i);
-                            double amtnew = Double.parseDouble(amt) - Double.parseDouble(amt1);
-                            System.out.println("New Amount:" + amtnew + "=" + amt + "-" + amt1);
-                            String query1 = "update commission set remaining_amount='" + amtnew + "' where LR_no='" + dpb.getLr_number2().get(i) + "'";
-                            PreparedStatement pst11 = this.conn.prepareStatement(query1);
-                            System.out.println("2" + pst11);
+                            BigDecimal amtnew = subtractNonNegative(rst.getString("remaining_amount"), dpb.getRemaining_amount2().get(i));
+                            if (hasTrip) {
+                                pst11 = conn.prepareStatement("UPDATE commission SET remaining_amount = ? WHERE LR_no = ? AND transporter_code = ? AND trip_id = ?");
+                                pst11.setString(1, amtnew.toPlainString());
+                                pst11.setString(2, dpb.getLr_number2().get(i));
+                                pst11.setString(3, dealercode);
+                                pst11.setString(4, dpb.getTrip_id2().get(i));
+                            } else {
+                                pst11 = conn.prepareStatement("UPDATE commission SET remaining_amount = ? WHERE LR_no = ? AND transporter_code = ?");
+                                pst11.setString(1, amtnew.toPlainString());
+                                pst11.setString(2, dpb.getLr_number2().get(i));
+                                pst11.setString(3, dealercode);
+                            }
                             pst11.executeUpdate();
                         }
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    } finally {
+                        DBConnection.closeQuietly(null, pstcx99);
+                        DBConnection.closeQuietly(rst, pst);
+                        DBConnection.closeQuietly(null, pst11);
                     }
                 }
-                catch (Exception e) {
-                    e.printStackTrace();
-                }
-                ++i;
             }
             response = "success";
-        }
-        catch (Exception e) {
+        } catch (Exception e) {
             e.printStackTrace();
             response = "fail";
+        } finally {
+            DBConnection.closeQuietly(resultSet2, preparedStatement3);
+            DBConnection.closeQuietly(null, pstcx9);
+            DBConnection.closeQuietly(null, pst31);
+            DBConnection.closeQuietly(null, pst331);
+            DBConnection.closeConnection();
         }
         return response;
     }
 
     public String insertcustomerpaymentv(Payment1Model dpb) {
-        System.out.println("in dao");
-        Object connection = null;
+        PreparedStatement preparedStatement1x = null;
+        ResultSet resultSet1x = null;
+        PreparedStatement pstcx9 = null;
+        PreparedStatement pst31 = null;
+        PreparedStatement pstCash = null;
         try {
-            DBConnection connection1 = new DBConnection();
-            Connection conn = connection1.getConnection();
-            String po = "PO";
-            String date2 = "08/12/2014";
-            date2 = date2.substring(3, 10);
-            String str = "";
-            String po_done_status = "0";
-            boolean len = false;
+            Connection conn = this.connection.getConnection();
             int len1 = 0;
-            PreparedStatement preparedStatement1x = conn.prepareStatement("SELECT * FROM  customercreditdebit");
-            ResultSet resultSet1x = preparedStatement1x.executeQuery();
-            System.out.println("preparedStatement1x : " + preparedStatement1x);
-            while (resultSet1x.next()) {
-                ++len1;
+            preparedStatement1x = conn.prepareStatement("SELECT COUNT(*) FROM customercreditdebit");
+            resultSet1x = preparedStatement1x.executeQuery();
+            if (resultSet1x.next()) {
+                len1 = resultSet1x.getInt(1);
             }
             int size = len1 + 1;
             String stringValue = String.valueOf(size);
             String ap = "CP";
-            stringValue = stringValue.length() == 1 ? "HSL/CP/" + ap + "/000" + stringValue : (stringValue.length() == 2 ? "HSL/CP/" + ap + "/00" + stringValue : (stringValue.length() == 3 ? "HSL/CP/" + ap + "/0" + stringValue : "HSL/CP/" + ap + "/" + stringValue));
+            stringValue = stringValue.length() == 1 ? "HSL/CP/" + ap + "/000" + stringValue
+                    : (stringValue.length() == 2 ? "HSL/CP/" + ap + "/00" + stringValue
+                    : (stringValue.length() == 3 ? "HSL/CP/" + ap + "/0" + stringValue
+                    : "HSL/CP/" + ap + "/" + stringValue));
             dpb.setVoucher_no(stringValue);
+
             String dealercode = "";
-            Timestamp date = new Timestamp(new Date().getTime());
-            boolean q = false;
-            String s = "";
             String name = "";
             String name_id = "";
             try {
-                s = dpb.getCustomer_name();
-                String[] parts = s.split("-");
-                dealercode = parts[1];
-                name = parts[0];
-                name_id = parts[1];
-            }
-            catch (Exception e) {
-                s = "";
-            }
+                String s = dpb.getCustomer_name();
+                if (s != null && s.contains("-")) {
+                    String[] parts = s.split("-");
+                    name = parts[0].trim();
+                    dealercode = parts[1].trim();
+                    name_id = parts[1].trim();
+                } else if (s != null) {
+                    name = s.trim();
+                }
+            } catch (Exception ignored) {}
+
             try {
-                if (dpb.getPaymod().equals("1")) {
+                if ("1".equals(dpb.getPaymod())) {
                     dpb.setTotal_amount(dpb.getNet_amount());
                 }
-            }
-            catch (Exception e) {
-                // empty catch block
-            }
+            } catch (Exception ignored) {}
+
+            String payDateDb = toDbDate(dpb.getPayment_date());
+            String paybycash = dpb.getTotal_amount();
+
+            pstcx9 = conn.prepareStatement(
+                "INSERT INTO customerpayment(Invoiceno,customername,paidamount,pay_mode,CHECK_date,check_no,card_trn_id,insurance_comp,paybycash,paybycheque,paybycredit,date,particular,bankname,receiptno,verifyby,lead_no,status,customerid) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
+            );
+            pstcx9.setString(1, stringValue);
+            pstcx9.setString(2, name);
+            pstcx9.setString(3, paybycash);
+            pstcx9.setString(4, dpb.getPaymod());
             try {
-                PreparedStatement pstcx9 = conn.prepareStatement("insert into customerpayment(Invoiceno,customername,paidamount,pay_mode,CHECK_date,check_no,card_trn_id,insurance_comp,paybycash,paybycheque,paybycredit,date,particular,bankname,receiptno,verifyby,lead_no,status, customerid) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
-                pstcx9.setString(1, stringValue);
-                pstcx9.setString(2, name);
-                String paybycash = dpb.getTotal_amount();
-                pstcx9.setString(3, paybycash);
-                pstcx9.setString(4, dpb.getPaymod());
-                try {
-                    if (!dpb.getCheque_date().equals("")) {
-                        pstcx9.setString(5, CoreData.getDateFormatAsDb(dpb.getCheque_date()));
-                    } else {
-                        pstcx9.setString(5, null);
-                    }
-                }
-                catch (Exception e) {
-                    pstcx9.setString(5, null);
-                }
-                try {
-                    pstcx9.setString(6, dpb.getCheque_no());
-                }
-                catch (Exception e) {
-                    pstcx9.setString(6, null);
-                }
-                try {
-                    pstcx9.setString(7, dpb.getTranscation_id());
-                }
-                catch (Exception e) {
-                    pstcx9.setString(7, "");
-                }
-                pstcx9.setString(8, "");
-                if (dpb.getPaymod().equals("1")) {
-                    pstcx9.setString(9, paybycash);
-                } else {
-                    pstcx9.setString(9, "");
-                }
-                if (dpb.getPaymod().equals("3")) {
-                    pstcx9.setString(10, paybycash);
-                } else {
-                    pstcx9.setString(10, "");
-                }
-                if (dpb.getPaymod().equals("4")) {
-                    pstcx9.setString(11, paybycash);
-                } else {
-                    pstcx9.setString(11, "");
-                }
-                pstcx9.setString(12, CoreData.getDateFormatAsDb(dpb.getPayment_date()));
-                pstcx9.setString(13, dpb.getRemark());
-                try {
-                    pstcx9.setString(14, dpb.getBankname());
-                }
-                catch (Exception e) {
-                    pstcx9.setString(1, "");
-                }
-                pstcx9.setString(15, stringValue);
-                try {
-                    pstcx9.setString(16, dpb.getVerifyby());
-                }
-                catch (Exception e) {
-                    pstcx9.setString(16, "");
-                }
-                pstcx9.setString(17, "");
-                pstcx9.setString(18, "1");
-                pstcx9.setString(19, dealercode);
-                System.out.println("q4" + pstcx9);
-                int e = pstcx9.executeUpdate();
+                String chqDate = dpb.getCheque_date();
+                pstcx9.setString(5, (chqDate != null && !chqDate.trim().isEmpty()) ? toDbDate(chqDate) : null);
+            } catch (Exception e) {
+                pstcx9.setString(5, null);
             }
-            catch (Exception e1) {
-                e1.printStackTrace();
-            }
-            try {
-                PreparedStatement pst31 = conn.prepareStatement("Insert into customercreditdebit(Customercode,Date,Documentsno,Remark,Typecode,type,Amount,Name) VALUES ('" + dealercode + "','" + CoreData.getDateFormatAsDb(dpb.getPayment_date()) + "','" + stringValue + "','Customer Payment','201','Credit','" + dpb.getTotal_amount() + "','" + name + "')");
-                System.out.println("pst31 : " + pst31);
-                int n = pst31.executeUpdate();
-            }
-            catch (Exception e1) {
-                e1.printStackTrace();
-            }
+            pstcx9.setString(6, dpb.getCheque_no());
+            pstcx9.setString(7, dpb.getTranscation_id() != null ? dpb.getTranscation_id() : "");
+            pstcx9.setString(8, "");
+            pstcx9.setString(9, "1".equals(dpb.getPaymod()) ? paybycash : "");
+            pstcx9.setString(10, "3".equals(dpb.getPaymod()) ? paybycash : "");
+            pstcx9.setString(11, "4".equals(dpb.getPaymod()) ? paybycash : "");
+            pstcx9.setString(12, payDateDb);
+            pstcx9.setString(13, dpb.getRemark() != null ? dpb.getRemark() : "");
+            // Fixed: parameter 14 (not 1)
+            pstcx9.setString(14, dpb.getBankname() != null ? dpb.getBankname() : "");
+            pstcx9.setString(15, stringValue);
+            pstcx9.setString(16, dpb.getVerifyby() != null ? dpb.getVerifyby() : "");
+            pstcx9.setString(17, "");
+            pstcx9.setString(18, "1");
+            pstcx9.setString(19, dealercode);
+            pstcx9.executeUpdate();
+
+            pst31 = conn.prepareStatement(
+                "INSERT INTO customercreditdebit(Customercode,Date,Documentsno,Remark,Typecode,type,Amount,Name) VALUES (?,?,?,'Customer Payment','201','Credit',?,?)"
+            );
+            pst31.setString(1, dealercode);
+            pst31.setString(2, payDateDb);
+            pst31.setString(3, stringValue);
+            pst31.setString(4, paybycash);
+            pst31.setString(5, name);
+            pst31.executeUpdate();
+
             String paymod = "";
-            switch (dpb.getPaymod()) {
-                case "1": {
-                    paymod = "cash";
-                    break;
-                }
-                case "3": {
-                    paymod = "Cheque ";
-                    break;
-                }
-                case "4": {
-                    paymod = "NEFT";
-                    break;
-                }
-                default: {
-                    paymod = "";
-                }
+            if ("1".equals(dpb.getPaymod())) {
+                paymod = "cash";
+            } else if ("3".equals(dpb.getPaymod())) {
+                paymod = "Cheque";
+            } else if ("4".equals(dpb.getPaymod())) {
+                paymod = "NEFT";
             }
-            try {
-                PreparedStatement pst31 = conn.prepareStatement("Insert into diley_cashreport(Customercode,Date,Documentsno,Remark,Typecode,type,Amount,Name,emp_id,cash_source,form_source) VALUES ('" + dealercode + "','" + CoreData.getDateFormatAsDb(dpb.getPayment_date()) + "','" + stringValue + "','Customer Payment','201','Credit','" + dpb.getTotal_amount() + "','" + name + "','" + name_id + "','" + paymod + "','Customer Payment Form')");
-                System.out.println("pst31 : " + pst31);
-                int i = pst31.executeUpdate();
-                System.out.println("pst31 : " + pst31);
-            }
-            catch (Exception e1) {
-                e1.printStackTrace();
-            }
-            try {
-                int i = 0;
-                while (i < dpb.getInv1().length) {
+
+            // Money IN (receipt from customer) is Credit / Typecode 201 in Daily Cash Report
+            pstCash = conn.prepareStatement(
+                "INSERT INTO diley_cashreport(Customercode,Date,Documentsno,Remark,Typecode,type,Amount,Name,emp_id,cash_source,form_source) VALUES (?,?,?,'Customer Payment','201','Credit',?,?,?,?,'Customer Payment Form')"
+            );
+            pstCash.setString(1, dealercode);
+            pstCash.setString(2, payDateDb);
+            pstCash.setString(3, stringValue);
+            pstCash.setString(4, paybycash);
+            pstCash.setString(5, name);
+            pstCash.setString(6, name_id);
+            pstCash.setString(7, paymod);
+            pstCash.executeUpdate();
+
+            if (dpb.getInv1() != null && dpb.getInvcheck() != null) {
+                for (int i = 0; i < dpb.getInv1().length; i++) {
+                    if (i >= dpb.getInvcheck().length) break;
+                    String chk = dpb.getInvcheck()[i];
+                    if (chk == null || chk.trim().isEmpty()) continue;
+
+                    PreparedStatement pstcx99 = null;
+                    PreparedStatement pst = null;
+                    ResultSet rst = null;
+                    PreparedStatement pst11 = null;
                     try {
-                        System.out.println(">>>>>" + dpb.getInvcheck()[i]);
-                        if (!dpb.getInvcheck()[i].equals("") && !dpb.getInvcheck()[i].equals(null)) {
-                            PreparedStatement pstcx99 = conn.prepareStatement("insert into customer_payment_details(suppliername,date,invoiceno,balanceamount,paidamount,voucherno,suppcode) values(?,?,?,?,?,?,?)");
-                            System.out.println("For");
-                            pstcx99.setString(1, name);
-                            pstcx99.setString(2, CoreData.getDateFormatAsDb(dpb.getD11()[i]));
-                            pstcx99.setString(3, dpb.getInv1()[i]);
-                            pstcx99.setString(4, dpb.getTotamt1()[i]);
-                            pstcx99.setString(5, dpb.getReamt1()[i]);
-                            pstcx99.setString(6, stringValue);
-                            pstcx99.setString(7, dealercode);
-                            System.out.println("SQL:" + pstcx99);
-                            pstcx99.executeUpdate();
-                        }
-                    }
-                    catch (Exception pstcx99) {
-                        // empty catch block
-                    }
-                    ++i;
-                }
-            }
-            catch (Exception e) {
-                e.printStackTrace();
-            }
-            int i = 0;
-            while (i < dpb.getInv1().length) {
-                String amt = "";
-                try {
-                    System.out.println(">>>>>" + dpb.getInvcheck()[i]);
-                    if (!dpb.getInvcheck()[i].equals("") && !dpb.getInvcheck()[i].equals(null)) {
-                        PreparedStatement pst = conn.prepareStatement("SELECT * FROM  invoice where invoice_no='" + dpb.getInv1()[i] + "'");
-                        ResultSet rst = pst.executeQuery();
-                        System.out.println("pst : " + pst);
+                        pstcx99 = conn.prepareStatement(
+                            "INSERT INTO customer_payment_details(suppliername,date,invoiceno,balanceamount,paidamount,voucherno,suppcode) VALUES(?,?,?,?,?,?,?)"
+                        );
+                        pstcx99.setString(1, name);
+                        pstcx99.setString(2, toDbDate(dpb.getD11()[i]));
+                        pstcx99.setString(3, dpb.getInv1()[i]);
+                        pstcx99.setString(4, dpb.getTotamt1()[i]);
+                        pstcx99.setString(5, dpb.getReamt1()[i]);
+                        pstcx99.setString(6, stringValue);
+                        pstcx99.setString(7, dealercode);
+                        pstcx99.executeUpdate();
+
+                        pst = conn.prepareStatement("SELECT remaining_amount FROM invoice WHERE invoice_no = ?");
+                        pst.setString(1, dpb.getInv1()[i]);
+                        rst = pst.executeQuery();
                         if (rst.next()) {
-                            amt = rst.getString("remaining_amount");
-                            String amt1 = dpb.getReamt1()[i];
-                            double amtnew = Double.parseDouble(amt) - Double.parseDouble(amt1);
-                            String query1 = "update invoice set  remaining_amount='" + amtnew + "' where invoice_no='" + dpb.getInv1()[i] + "'";
-                            PreparedStatement pst11 = conn.prepareStatement(query1);
-                            System.out.println("pst11 : " + pst11);
+                            BigDecimal amtnew = subtractNonNegative(rst.getString("remaining_amount"), dpb.getReamt1()[i]);
+                            pst11 = conn.prepareStatement("UPDATE invoice SET remaining_amount = ? WHERE invoice_no = ?");
+                            pst11.setString(1, amtnew.toPlainString());
+                            pst11.setString(2, dpb.getInv1()[i]);
                             pst11.executeUpdate();
                         }
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    } finally {
+                        DBConnection.closeQuietly(null, pstcx99);
+                        DBConnection.closeQuietly(rst, pst);
+                        DBConnection.closeQuietly(null, pst11);
                     }
                 }
-                catch (Exception e) {
-                    e.printStackTrace();
-                }
-                ++i;
             }
-        }
-        catch (Exception e) {
+        } catch (Exception e) {
             e.printStackTrace();
+        } finally {
+            DBConnection.closeQuietly(resultSet1x, preparedStatement1x);
+            DBConnection.closeQuietly(null, pstcx9);
+            DBConnection.closeQuietly(null, pst31);
+            DBConnection.closeQuietly(null, pstCash);
+            DBConnection.closeConnection();
         }
         return "success";
     }
 
     public List<Payment1Model> getTransporterOutstandingDetails() {
         ArrayList<Payment1Model> list = new ArrayList<Payment1Model>();
+        PreparedStatement pst = null;
+        ResultSet rs = null;
         try {
-            PreparedStatement pst = this.conn.prepareStatement("select distinct transporter_code from transportercreditdebit");
-            ResultSet rs = pst.executeQuery();
+            Connection conn = this.connection.getConnection();
+            pst = conn.prepareStatement("SELECT DISTINCT transporter_code FROM transportercreditdebit WHERE transporter_code IS NOT NULL AND transporter_code <> ''");
+            rs = pst.executeQuery();
             while (rs.next()) {
-                PreparedStatement pst2;
-                ResultSet rs2;
-                Payment1Model model = new Payment1Model();
-                BigDecimal sum_debit = new BigDecimal(0);
-                BigDecimal sum_credit = new BigDecimal(0);
-                BigDecimal debit_credit = new BigDecimal(0);
-                PreparedStatement pst1 = this.conn.prepareStatement("SELECT sum(Amount) from `transportercreditdebit` WHERE transporter_code='" + rs.getString(1) + "' and Typecode='101'");
-                ResultSet rs1 = pst1.executeQuery();
-                if (rs1.next() && rs1.getBigDecimal(1) != null) {
-                    sum_debit = rs1.getBigDecimal(1);
+                String code = rs.getString(1);
+                PreparedStatement pst1 = null;
+                ResultSet rs1 = null;
+                PreparedStatement pst2 = null;
+                ResultSet rs2 = null;
+                PreparedStatement pst3 = null;
+                ResultSet rs3 = null;
+                try {
+                    BigDecimal sum_debit = BigDecimal.ZERO;
+                    BigDecimal sum_credit = BigDecimal.ZERO;
+
+                    pst1 = conn.prepareStatement("SELECT SUM(Amount) FROM transportercreditdebit WHERE transporter_code = ? AND Typecode = '101'");
+                    pst1.setString(1, code);
+                    rs1 = pst1.executeQuery();
+                    if (rs1.next() && rs1.getBigDecimal(1) != null) {
+                        sum_debit = rs1.getBigDecimal(1);
+                    }
+
+                    pst2 = conn.prepareStatement("SELECT SUM(Amount) FROM transportercreditdebit WHERE transporter_code = ? AND Typecode = '201'");
+                    pst2.setString(1, code);
+                    rs2 = pst2.executeQuery();
+                    if (rs2.next() && rs2.getBigDecimal(1) != null) {
+                        sum_credit = rs2.getBigDecimal(1);
+                    }
+
+                    BigDecimal debit_credit = sum_debit.subtract(sum_credit);
+                    // Include both positive dues and negative (advance/overpaid) balances; skip only exact zero
+                    if (debit_credit.compareTo(BigDecimal.ZERO) == 0) continue;
+
+                    Payment1Model model = new Payment1Model();
+                    model.setTransporter_code(code);
+                    pst3 = conn.prepareStatement("SELECT * FROM transporter_master WHERE transporter_no = ?");
+                    pst3.setString(1, code);
+                    rs3 = pst3.executeQuery();
+                    if (rs3.next()) {
+                        model.setTransporter_name(rs3.getString("transporter_name"));
+                        model.setTransporter_address(rs3.getString("transporter_address"));
+                        model.setTransporter_mobile(rs3.getString("mobile"));
+                        model.setCity(rs3.getString("city"));
+                        model.setCompany(rs3.getString("company_name"));
+                    }
+                    model.setAmt2(debit_credit.setScale(2, RoundingMode.HALF_UP).toPlainString());
+                    list.add(model);
+                } finally {
+                    DBConnection.closeQuietly(rs1, pst1);
+                    DBConnection.closeQuietly(rs2, pst2);
+                    DBConnection.closeQuietly(rs3, pst3);
                 }
-                if ((rs2 = (pst2 = this.conn.prepareStatement("SELECT sum(Amount) from `transportercreditdebit` WHERE transporter_code='" + rs.getString(1) + "' and Typecode='201'")).executeQuery()).next() && rs2.getBigDecimal(1) != null) {
-                    sum_credit = rs2.getBigDecimal(1);
-                }
-                debit_credit = sum_debit.subtract(sum_credit);
-                System.out.println("sum_debit: " + sum_debit);
-                System.out.println("sum_debit: " + sum_credit);
-                System.out.println("debit_credit: " + debit_credit);
-                int res = sum_debit.compareTo(sum_credit);
-                if (res != 1) continue;
-                model.setTransporter_code(rs.getString(1));
-                PreparedStatement pst3 = this.conn.prepareStatement("select * from transporter_master where transporter_no = '" + model.getTransporter_code() + "'");
-                ResultSet rs3 = pst3.executeQuery();
-                if (rs3.next()) {
-                    model.setTransporter_name(rs3.getString("transporter_name"));
-                    model.setTransporter_address(rs3.getString("transporter_address"));
-                    model.setTransporter_mobile(rs3.getString("mobile"));
-                    model.setCity(rs3.getString("city"));
-                    model.setCompany(rs3.getString("company_name"));
-                }
-                model.setAmt2(String.valueOf(debit_credit));
-                list.add(model);
             }
-        }
-        catch (Exception e) {
+        } catch (Exception e) {
             e.printStackTrace();
+        } finally {
+            DBConnection.closeQuietly(rs, pst);
+            DBConnection.closeConnection();
         }
         return list;
     }
 
     public List<Payment1Model> getCustomerOutstandingDetails() {
         ArrayList<Payment1Model> list = new ArrayList<Payment1Model>();
+        PreparedStatement pst = null;
+        ResultSet rs = null;
         try {
-            PreparedStatement pst = this.conn.prepareStatement("select distinct Customercode from customercreditdebit");
-            ResultSet rs = pst.executeQuery();
+            Connection conn = this.connection.getConnection();
+            pst = conn.prepareStatement("SELECT DISTINCT Customercode FROM customercreditdebit WHERE Customercode IS NOT NULL AND Customercode <> ''");
+            rs = pst.executeQuery();
             while (rs.next()) {
-                PreparedStatement pst2;
-                ResultSet rs2;
-                Payment1Model model = new Payment1Model();
-                BigDecimal sum_debit = new BigDecimal(0);
-                BigDecimal sum_credit = new BigDecimal(0);
-                BigDecimal debit_credit = new BigDecimal(0);
-                PreparedStatement pst1 = this.conn.prepareStatement("SELECT sum(Amount) from `customercreditdebit` WHERE Customercode='" + rs.getString(1) + "' and Typecode='101'");
-                ResultSet rs1 = pst1.executeQuery();
-                if (rs1.next() && rs1.getBigDecimal(1) != null) {
-                    sum_debit = rs1.getBigDecimal(1);
+                String code = rs.getString(1);
+                PreparedStatement pst1 = null;
+                ResultSet rs1 = null;
+                PreparedStatement pst2 = null;
+                ResultSet rs2 = null;
+                PreparedStatement pst3 = null;
+                ResultSet rs3 = null;
+                try {
+                    BigDecimal sum_debit = BigDecimal.ZERO;
+                    BigDecimal sum_credit = BigDecimal.ZERO;
+
+                    pst1 = conn.prepareStatement("SELECT SUM(Amount) FROM customercreditdebit WHERE Customercode = ? AND Typecode = '101'");
+                    pst1.setString(1, code);
+                    rs1 = pst1.executeQuery();
+                    if (rs1.next() && rs1.getBigDecimal(1) != null) {
+                        sum_debit = rs1.getBigDecimal(1);
+                    }
+
+                    // Include both 201 and legacy 202 payment credits
+                    pst2 = conn.prepareStatement("SELECT SUM(Amount) FROM customercreditdebit WHERE Customercode = ? AND Typecode IN ('201', '202')");
+                    pst2.setString(1, code);
+                    rs2 = pst2.executeQuery();
+                    if (rs2.next() && rs2.getBigDecimal(1) != null) {
+                        sum_credit = rs2.getBigDecimal(1);
+                    }
+
+                    BigDecimal debit_credit = sum_debit.subtract(sum_credit);
+                    // Include both positive dues and negative (advance/overpaid) balances; skip only exact zero
+                    if (debit_credit.compareTo(BigDecimal.ZERO) == 0) continue;
+
+                    Payment1Model model = new Payment1Model();
+                    model.setTransporter_code(code);
+                    pst3 = conn.prepareStatement("SELECT * FROM customer_master_details WHERE customer_no = ?");
+                    pst3.setString(1, code);
+                    rs3 = pst3.executeQuery();
+                    if (rs3.next()) {
+                        model.setTransporter_name(rs3.getString("customer_name"));
+                        model.setTransporter_address(rs3.getString("customer_address"));
+                        model.setTransporter_mobile(rs3.getString("mobile_no"));
+                        model.setCity(rs3.getString("city"));
+                        model.setCompany(rs3.getString("company_name"));
+                    }
+                    model.setAmt2(debit_credit.setScale(2, RoundingMode.HALF_UP).toPlainString());
+                    list.add(model);
+                } finally {
+                    DBConnection.closeQuietly(rs1, pst1);
+                    DBConnection.closeQuietly(rs2, pst2);
+                    DBConnection.closeQuietly(rs3, pst3);
                 }
-                if ((rs2 = (pst2 = this.conn.prepareStatement("SELECT sum(Amount) from `customercreditdebit` WHERE Customercode='" + rs.getString(1) + "' and Typecode='201'")).executeQuery()).next() && rs2.getBigDecimal(1) != null) {
-                    sum_credit = rs2.getBigDecimal(1);
-                }
-                debit_credit = sum_debit.subtract(sum_credit);
-                System.out.println("sum_debit: " + sum_debit);
-                System.out.println("sum_debit: " + sum_credit);
-                System.out.println("debit_credit: " + debit_credit);
-                int res = sum_debit.compareTo(sum_credit);
-                if (res != 1) continue;
-                model.setTransporter_code(rs.getString(1));
-                PreparedStatement pst3 = this.conn.prepareStatement("select * from customer_master_details where customer_no = '" + model.getTransporter_code() + "'");
-                ResultSet rs3 = pst3.executeQuery();
-                if (rs3.next()) {
-                    model.setTransporter_name(rs3.getString("customer_name"));
-                    model.setTransporter_address(rs3.getString("customer_address"));
-                    model.setTransporter_mobile(rs3.getString("mobile_no"));
-                    model.setCity(rs3.getString("city"));
-                    model.setCompany(rs3.getString("company_name"));
-                }
-                model.setAmt2(String.valueOf(debit_credit));
-                list.add(model);
             }
-        }
-        catch (Exception e) {
+        } catch (Exception e) {
             e.printStackTrace();
+        } finally {
+            DBConnection.closeQuietly(rs, pst);
+            DBConnection.closeConnection();
         }
         return list;
     }
 
     public List<Payment1Model> getTransporterPayDetails(String transporter_name, String from_date, String to_date) {
-        String[] trans = transporter_name.split("-");
         ArrayList<Payment1Model> list = new ArrayList<Payment1Model>();
+        PreparedStatement pst = null;
+        ResultSet rs = null;
         try {
-            PreparedStatement pst = this.conn.prepareStatement("select * from transporterpayment where transporter_id = '" + trans[1] + "'" + " and date between '" + from_date + "' and '" + to_date + "'");
-            ResultSet rs = pst.executeQuery();
+            String[] trans = transporter_name != null ? transporter_name.split("-") : new String[0];
+            String transId = trans.length > 1 ? trans[1].trim() : (trans.length == 1 ? trans[0].trim() : "");
+            Connection conn = this.connection.getConnection();
+            pst = conn.prepareStatement("SELECT * FROM transporterpayment WHERE transporter_id = ? AND date BETWEEN ? AND ?");
+            pst.setString(1, transId);
+            pst.setString(2, toDbDate(from_date));
+            pst.setString(3, toDbDate(to_date));
+            rs = pst.executeQuery();
             while (rs.next()) {
                 Payment1Model model = new Payment1Model();
                 model.setTransporter_name(rs.getString("transporter_name"));
@@ -578,19 +600,28 @@ public class Payment1_Dao {
                 model.setPaid_amount(rs.getString("paidamount"));
                 list.add(model);
             }
-        }
-        catch (Exception e) {
+        } catch (Exception e) {
             e.printStackTrace();
+        } finally {
+            DBConnection.closeQuietly(rs, pst);
+            DBConnection.closeConnection();
         }
         return list;
     }
 
     public List<Payment1Model> getCustomerPayDetails(String customer_name, String from_date, String to_date) {
-        String[] cust = customer_name.split("-");
         ArrayList<Payment1Model> list = new ArrayList<Payment1Model>();
+        PreparedStatement pst = null;
+        ResultSet rs = null;
         try {
-            PreparedStatement pst = this.conn.prepareStatement("select * from customerpayment where customerid = '" + cust[1] + "'" + " and date between '" + from_date + "' and '" + to_date + "'");
-            ResultSet rs = pst.executeQuery();
+            String[] cust = customer_name != null ? customer_name.split("-") : new String[0];
+            String custId = cust.length > 1 ? cust[1].trim() : (cust.length == 1 ? cust[0].trim() : "");
+            Connection conn = this.connection.getConnection();
+            pst = conn.prepareStatement("SELECT * FROM customerpayment WHERE customerid = ? AND date BETWEEN ? AND ?");
+            pst.setString(1, custId);
+            pst.setString(2, toDbDate(from_date));
+            pst.setString(3, toDbDate(to_date));
+            rs = pst.executeQuery();
             while (rs.next()) {
                 Payment1Model model = new Payment1Model();
                 model.setTransporter_name(rs.getString("customername"));
@@ -599,11 +630,12 @@ public class Payment1_Dao {
                 model.setPaid_amount(rs.getString("paidamount"));
                 list.add(model);
             }
-        }
-        catch (Exception e) {
+        } catch (Exception e) {
             e.printStackTrace();
+        } finally {
+            DBConnection.closeQuietly(rs, pst);
+            DBConnection.closeConnection();
         }
         return list;
     }
 }
-

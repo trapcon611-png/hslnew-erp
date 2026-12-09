@@ -56,7 +56,7 @@ public class TripDao {
                     mystr1 = "";
                 }
             }
-            stringValue1 = mystr1.equals("") ? String.valueOf(pref) + "HSL//0000" + stringValue1 : (String.valueOf(myval1).length() == 1 ? String.valueOf(pref) + "HSL//0000" + String.valueOf(myval1) : (String.valueOf(myval1).length() == 2 ? String.valueOf(pref) + "HSL//000" + String.valueOf(myval1) : (String.valueOf(myval1).length() == 3 ? String.valueOf(pref) + "HSL//00" + String.valueOf(myval1) : (String.valueOf(myval1).length() == 4 ? String.valueOf(pref) + "HSL//0" + String.valueOf(myval1) : String.valueOf(pref) + "/" + String.valueOf(myval1)))));
+            stringValue1 = mystr1.equals("") ? String.valueOf(pref) + "/0000" + stringValue1 : (String.valueOf(myval1).length() == 1 ? String.valueOf(pref) + "/0000" + String.valueOf(myval1) : (String.valueOf(myval1).length() == 2 ? String.valueOf(pref) + "/000" + String.valueOf(myval1) : (String.valueOf(myval1).length() == 3 ? String.valueOf(pref) + "/00" + String.valueOf(myval1) : (String.valueOf(myval1).length() == 4 ? String.valueOf(pref) + "/0" + String.valueOf(myval1) : String.valueOf(pref) + "/" + String.valueOf(myval1)))));
             PreparedStatement pst = conn.prepareStatement("insert into `trip` (`trip_id`, `source`, `destination`, `vehicle_no`, `driver_name`, `next_destination`, `driver_code`, `date`) values(?, ?, ?, ?, ?, ?, ?, ?)");
             pst.setString(1, stringValue1);
             pst.setString(2, tripmodel.getSource());
@@ -82,11 +82,16 @@ public class TripDao {
         int i = 0;
         Connection conn = connection.getConnection();
         try {
-            PreparedStatement pst = conn.prepareStatement("DELETE FROM `amount_issue12` WHERE docid=" + delete_product_id);
+            PreparedStatement pst = conn.prepareStatement("DELETE FROM `amount_issue12` WHERE docid=?");
+            pst.setString(1, delete_product_id);
             i = pst.executeUpdate();
+            DBConnection.closeQuietly(null, pst);
         }
         catch (SQLException e) {
             e.printStackTrace();
+        }
+        finally {
+            DBConnection.closeConnection();
         }
         return i;
     }
@@ -108,12 +113,12 @@ public class TripDao {
                 tripModel1.setVehicle_no(rs.getString(4));
                 tripModel1.setDriver_name(rs.getString(5));
                 tripModel1.setNext_destination(rs.getString(6));
-                PreparedStatement pst1 = conn.prepareStatement("select status from updown where trip_id='" + tripModel1.getTrip_id() + "'" + " and updown_id like 'AT/TRP/UP%'");
+                PreparedStatement pst1 = conn.prepareStatement("select status from updown where trip_id='" + tripModel1.getTrip_id() + "'" + " and updown_id like '%AT/TRP/UP%'");
                 ResultSet rs1 = pst1.executeQuery();
                 if (rs1.next()) {
                     tripModel1.setUp_status(rs1.getString(1));
                 }
-                if ((rs2 = (pst2 = conn.prepareStatement("select status from updown where trip_id='" + tripModel1.getTrip_id() + "'" + " and updown_id like 'AT/TRP/DW%'")).executeQuery()).next()) {
+                if ((rs2 = (pst2 = conn.prepareStatement("select status from updown where trip_id='" + tripModel1.getTrip_id() + "'" + " and updown_id like '%AT/TRP/DW%'")).executeQuery()).next()) {
                     tripModel1.setDown_status(rs2.getString(1));
                 }
                 System.out.println(String.valueOf(tripModel1.getTrip_id()) + " up " + tripModel1.getUp_status());
@@ -609,9 +614,12 @@ public class TripDao {
                         try {
                             PreparedStatement pstmbd = conn.prepareStatement("select * from pricing where inquiry_id='" + tripModel.getInquiry_id() + "'");
                             ResultSet rsd = pstmbd.executeQuery();
-                            if (rsd.next()) {
+                            if (rsd.next() && rsd.getString("total") != null && !rsd.getString("total").trim().isEmpty()) {
                                 pst02.setString(8, rsd.getString("total"));
                                 pst02.setString(11, rsd.getString("total"));
+                            } else {
+                                pst02.setString(8, tripModel.getTotal_amount());
+                                pst02.setString(11, tripModel.getTotal_amount());
                             }
                         }
                         catch (Exception ee) {
@@ -662,8 +670,10 @@ public class TripDao {
                         try {
                             PreparedStatement pstmbd = conn.prepareStatement("select * from pricing where inquiry_id='" + tripModel.getInquiry_id() + "'");
                             ResultSet rsd = pstmbd.executeQuery();
-                            if (rsd.next()) {
+                            if (rsd.next() && rsd.getString("total") != null && !rsd.getString("total").trim().isEmpty()) {
                                 pst03.setString(8, rsd.getString("total"));
+                            } else {
+                                pst03.setString(8, tripModel.getTotal_amount());
                             }
                         }
                         catch (Exception ee) {
@@ -708,6 +718,7 @@ public class TripDao {
                     e.printStackTrace();
                     System.out.println(e.getMessage());
                 }
+                DBConnection.closeConnection();
                 return response;
             }
             catch (Exception e) {
@@ -1199,6 +1210,9 @@ public class TripDao {
         catch (Exception e) {
             e.printStackTrace();
         }
+        finally {
+            DBConnection.closeConnection();
+        }
         if (c > 0) {
             return "success";
         }
@@ -1528,38 +1542,39 @@ public class TripDao {
                 pst455.setString(11, "Expense Form");
                 int c252 = pst455.executeUpdate();
                 System.out.println("888888888888888-------------" + pst455);
-            }
-            String[] emp = tripModel.getEmp_name().split("-");
-            try {
-                PreparedStatement pst45 = conn.prepareStatement("insert into supervisorcreditdebit(emp_Name, date, Amount, emp_id, Documentsno, Typecode, type, billno, Remark,given_id,given_name) values(?,?,?,?,?,?,?,?,?,?,?)");
-                pst45.setString(1, emp[0]);
-                pst45.setString(2, tripModel.getDate());
-                pst45.setString(3, tripModel.getExp_amount());
-                pst45.setString(4, emp[1]);
-                pst45.setString(5, tripModel.getVoucher_no());
-                pst45.setString(6, "202");
-                pst45.setString(7, "Debit");
-                pst45.setString(8, tripModel.getBill_no());
-                pst45.setString(9, tripModel.getRemark());
-                pst45.setString(10, giver[1]);
-                pst45.setString(11, giver[0]);
-                pst45.executeUpdate();
-                PreparedStatement pst455 = conn.prepareStatement("insert into diley_cashreport(Name, Date, Amount, emp_id, Documentsno, Typecode, type, billno, Remark, cash_source,form_source) values(?,?,?,?,?,?,?,?,?,?,?)");
-                pst455.setString(1, emp[0]);
-                pst455.setString(2, tripModel.getDate());
-                pst455.setString(3, tripModel.getExp_amount());
-                pst455.setString(4, emp[0]);
-                pst455.setString(5, tripModel.getVoucher_no());
-                pst455.setString(6, "202");
-                pst455.setString(7, "Debit");
-                pst455.setString(8, tripModel.getBill_no());
-                pst455.setString(9, tripModel.getRemark());
-                pst455.setString(10, " ");
-                pst455.setString(11, "Expense Form");
-                int n = pst455.executeUpdate();
-            }
-            catch (Exception e) {
-                System.out.println(e);
+            } else {
+                String[] emp = tripModel.getEmp_name().split("-");
+                try {
+                    PreparedStatement pst45 = conn.prepareStatement("insert into supervisorcreditdebit(emp_Name, date, Amount, emp_id, Documentsno, Typecode, type, billno, Remark,given_id,given_name) values(?,?,?,?,?,?,?,?,?,?,?)");
+                    pst45.setString(1, emp[0]);
+                    pst45.setString(2, tripModel.getDate());
+                    pst45.setString(3, tripModel.getExp_amount());
+                    pst45.setString(4, emp[1]);
+                    pst45.setString(5, tripModel.getVoucher_no());
+                    pst45.setString(6, "202");
+                    pst45.setString(7, "Debit");
+                    pst45.setString(8, tripModel.getBill_no());
+                    pst45.setString(9, tripModel.getRemark());
+                    pst45.setString(10, giver[1]);
+                    pst45.setString(11, giver[0]);
+                    pst45.executeUpdate();
+                    PreparedStatement pst455 = conn.prepareStatement("insert into diley_cashreport(Name, Date, Amount, emp_id, Documentsno, Typecode, type, billno, Remark, cash_source,form_source) values(?,?,?,?,?,?,?,?,?,?,?)");
+                    pst455.setString(1, emp[0]);
+                    pst455.setString(2, tripModel.getDate());
+                    pst455.setString(3, tripModel.getExp_amount());
+                    pst455.setString(4, emp[1]);
+                    pst455.setString(5, tripModel.getVoucher_no());
+                    pst455.setString(6, "202");
+                    pst455.setString(7, "Debit");
+                    pst455.setString(8, tripModel.getBill_no());
+                    pst455.setString(9, tripModel.getRemark());
+                    pst455.setString(10, " ");
+                    pst455.setString(11, "Expense Form");
+                    int n = pst455.executeUpdate();
+                }
+                catch (Exception e) {
+                    System.out.println(e);
+                }
             }
         }
         catch (Exception e) {
@@ -1576,16 +1591,16 @@ public class TripDao {
         String[] drv = tripModel.getDriver_name().split("-");
         String drv_name = drv[0];
         if (!tripModel.getGiven_by().equals("")) {
-            cond = "  and given_by like '%" + tripModel.getGiven_by() + "%' ";
+            cond += "  and given_by like '%" + tripModel.getGiven_by() + "%' ";
         }
         if (!drv_name.equals("")) {
-            cond = "  and driver_name like '%" + drv_name + "%' ";
+            cond += "  and driver_name like '%" + drv_name + "%' ";
         }
         if (!tripModel.getExp_parti().equals("")) {
-            cond = "  and exp_parti like '%" + tripModel.getExp_parti() + "%' ";
+            cond += "  and exp_parti like '%" + tripModel.getExp_parti() + "%' ";
         }
         if (!tripModel.getVehicle_no().equals("")) {
-            cond = "  and vehicle_no like '%" + tripModel.getVehicle_no() + "%' ";
+            cond += "  and vehicle_no like '%" + tripModel.getVehicle_no() + "%' ";
         }
         ArrayList<TripModel> list = new ArrayList<TripModel>();
         try {
@@ -1632,10 +1647,10 @@ public class TripDao {
         boolean sno = true;
         String cond = "";
         if (!tripModel.getGiven_by().equals("")) {
-            cond = "  and given_by like '%" + tripModel.getGiven_by() + "%' ";
+            cond += "  and given_by like '%" + tripModel.getGiven_by() + "%' ";
         }
         if (!tripModel.getGiven_to().equals("")) {
-            cond = "  and given_to like '%" + tripModel.getGiven_to() + "%' ";
+            cond += "  and given_to like '%" + tripModel.getGiven_to() + "%' ";
         }
         try {
             PreparedStatement pst = conn.prepareStatement("SELECT * FROM `amount_issue` where date between '" + from_date + "' and '" + to_date + "' " + cond);
@@ -1663,13 +1678,13 @@ public class TripDao {
         boolean sno = true;
         String cond = "";
         if (!tripModel.getGiven_by().equals("")) {
-            cond = "  and given_by like '%" + tripModel.getGiven_by() + "%' ";
+            cond += "  and given_by like '%" + tripModel.getGiven_by() + "%' ";
         }
         if (!tripModel.getGiven_to().equals("")) {
-            cond = "  and emp_name like '%" + tripModel.getGiven_to() + "%' ";
+            cond += "  and emp_name like '%" + tripModel.getGiven_to() + "%' ";
         }
         if (!tripModel.getExp_parti().equals("")) {
-            cond = "  and exp_parti like '%" + tripModel.getExp_parti() + "%' ";
+            cond += "  and exp_parti like '%" + tripModel.getExp_parti() + "%' ";
         }
         ArrayList<TripModel> list = new ArrayList<TripModel>();
         try {
@@ -1700,7 +1715,7 @@ public class TripDao {
             Connection conn;
             String stringValue5;
             int c;
-            block15: {
+            try {
                 String credit;
                 String debit;
                 c = 0;
@@ -1729,10 +1744,10 @@ public class TripDao {
                 System.out.println("credit001: " + credit);
                 double remainin_amt = Double.parseDouble(model.getCredit_amount()) - Double.parseDouble(model.getDebit_amount());
                 model.setRemaining_amount(String.valueOf(remainin_amt));
-                if (!(Double.parseDouble(model.getRemaining_amount()) < Double.parseDouble(tripModel.getExp_amount()))) break block15;
-                return "insufficient";
-            }
-            try {
+                if (Double.parseDouble(model.getRemaining_amount()) < Double.parseDouble(tripModel.getExp_amount())) {
+                    DBConnection.closeConnection();
+                    return "insufficient";
+                }
                 int len2 = 0;
                 PreparedStatement preparedStatement4 = conn.prepareStatement("select  max(SUBSTRING(Documentsno,-4)) as myval1 from managercreditdebit");
                 String mystr3 = "";
@@ -1887,16 +1902,16 @@ public class TripDao {
         String[] drv = tripModel.getDriver_name().split("-");
         String drv_name = drv[0];
         if (!tripModel.getGiven_by().equals("")) {
-            cond = "  and given_by like '%" + tripModel.getGiven_by() + "%' ";
+            cond += "  and given_by like '%" + tripModel.getGiven_by() + "%' ";
         }
         if (!drv_name.equals("")) {
-            cond = "  and driver_name like '%" + drv_name + "%' ";
+            cond += "  and driver_name like '%" + drv_name + "%' ";
         }
         if (!tripModel.getExp_parti().equals("")) {
-            cond = "  and exp_parti like '%" + tripModel.getExp_parti() + "%' ";
+            cond += "  and exp_parti like '%" + tripModel.getExp_parti() + "%' ";
         }
         if (!tripModel.getVehicle_no().equals("")) {
-            cond = "  and vehicle_no like '%" + tripModel.getVehicle_no() + "%' ";
+            cond += "  and vehicle_no like '%" + tripModel.getVehicle_no() + "%' ";
         }
         ArrayList<TripModel> list = new ArrayList<TripModel>();
         try {
@@ -1941,16 +1956,16 @@ public class TripDao {
         String[] drv = tripModel.getDriver_name().split("-");
         String drv_name = drv[0];
         if (!tripModel.getGiven_by().equals("")) {
-            cond = "  and given_by like '%" + tripModel.getGiven_by() + "%' ";
+            cond += "  and given_by like '%" + tripModel.getGiven_by() + "%' ";
         }
         if (!drv_name.equals("")) {
-            cond = "  and driver_name like '%" + drv_name + "%' ";
+            cond += "  and driver_name like '%" + drv_name + "%' ";
         }
         if (!tripModel.getExp_parti().equals("")) {
-            cond = "  and exp_parti like '%" + tripModel.getExp_parti() + "%' ";
+            cond += "  and exp_parti like '%" + tripModel.getExp_parti() + "%' ";
         }
         if (!tripModel.getVehicle_no().equals("")) {
-            cond = "  and vehicle_no like '%" + tripModel.getVehicle_no() + "%' ";
+            cond += "  and vehicle_no like '%" + tripModel.getVehicle_no() + "%' ";
         }
         ArrayList<TripModel> list = new ArrayList<TripModel>();
         try {
@@ -1993,11 +2008,11 @@ public class TripDao {
         boolean sno = true;
         String cond = "";
         if (!emp_name.equals("")) {
-            cond = "  and emp_name like '%" + emp_name + "%' ";
+            cond += "  and emp_name like '%" + emp_name + "%' ";
         }
         double total_amount = 0.0;
         try {
-            PreparedStatement pst = conn.prepareStatement("select distinct emp_name from managercreditdebit");
+            PreparedStatement pst = conn.prepareStatement("select distinct emp_name from managercreditdebit where 1=1 " + cond);
             ResultSet rs = pst.executeQuery();
             while (rs.next()) {
                 String credit;
@@ -2090,7 +2105,7 @@ public class TripDao {
                 TripModel bean1 = new TripModel();
                 BigDecimal debit = resultSet3.getBigDecimal("Debito");
                 BigDecimal credit = resultSet3.getBigDecimal("Credito");
-                BigDecimal temp = debit.subtract(credit);
+                BigDecimal temp = credit.subtract(debit);
                 tempSaldo = tempSaldo.add(temp);
                 System.out.println("<<<<<" + tempSaldo);
                 bean1.setTotal_amount("" + tempSaldo);
@@ -2198,7 +2213,7 @@ public class TripDao {
                     TripModel bean1 = new TripModel();
                     BigDecimal debit = resultSet3.getBigDecimal("Debito");
                     BigDecimal credit = resultSet3.getBigDecimal("Credito");
-                    BigDecimal temp = debit.subtract(credit);
+                    BigDecimal temp = credit.subtract(debit);
                     tempSaldo = tempSaldo.add(temp);
                     System.out.println("<<<<<" + tempSaldo);
                     bean1.setTotal_amount("" + tempSaldo);
@@ -2287,7 +2302,7 @@ public class TripDao {
             s = "";
         }
         try {
-            cond = !s.equals("") && !s.equals(null) ? " and Transporter_code='" + s + "' " : "";
+            cond = !s.equals("") && !s.equals(null) ? " and emp_id='" + s + "' " : "";
         }
         catch (Exception e) {
             System.out.println("3");
@@ -2327,7 +2342,7 @@ public class TripDao {
                 TripModel bean1 = new TripModel();
                 BigDecimal debit = resultSet3.getBigDecimal("Debito");
                 BigDecimal credit = resultSet3.getBigDecimal("Credito");
-                BigDecimal temp = debit.subtract(credit);
+                BigDecimal temp = credit.subtract(debit);
                 tempSaldo = tempSaldo.add(temp);
                 System.out.println("<<<<<" + tempSaldo);
                 bean1.setTotal_amount("" + tempSaldo);
@@ -2573,7 +2588,7 @@ public class TripDao {
                 TripModel bean1 = new TripModel();
                 BigDecimal debit = resultSet3.getBigDecimal("Debito");
                 BigDecimal credit = resultSet3.getBigDecimal("Credito");
-                BigDecimal temp = debit.subtract(credit);
+                BigDecimal temp = credit.subtract(debit);
                 tempSaldo = tempSaldo.add(temp);
                 System.out.println("<<<<<" + tempSaldo);
                 bean1.setTotal_amount("" + tempSaldo);
@@ -2680,7 +2695,7 @@ public class TripDao {
                 TripModel bean1 = new TripModel();
                 BigDecimal debit = resultSet3.getBigDecimal("Debito");
                 BigDecimal credit = resultSet3.getBigDecimal("Credito");
-                BigDecimal temp = debit.subtract(credit);
+                BigDecimal temp = credit.subtract(debit);
                 tempSaldo = tempSaldo.add(temp);
                 System.out.println("<<<<<" + tempSaldo);
                 bean1.setTotal_amount("" + tempSaldo);
@@ -2716,7 +2731,7 @@ public class TripDao {
                         bean1.setLr_number(lrno);
                     }
                 }
-                catch (Exception preparedStatement3x2) {
+                catch (Exception ex3x2) {
                     // empty catch block
                 }
                 lrno = "";
@@ -2765,71 +2780,81 @@ public class TripDao {
         String cond = "";
         String s = "";
         System.out.println(">>>>1");
-        String[] trans = tripModel.getDealer_id().split("-");
         String kkk = tripModel.getVehicle_Type();
         try {
-            s = trans[1];
+            if (tripModel.getDealer_id() != null && tripModel.getDealer_id().contains("-")) {
+                s = tripModel.getDealer_id().split("-")[1].trim();
+            }
         }
         catch (Exception e) {
             s = "";
         }
-        SimpleDateFormat inSDF = new SimpleDateFormat("mm/dd/yyyy");
-        SimpleDateFormat outSDF = new SimpleDateFormat("yyyy-mm-dd");
-        String fromoutDate = "";
-        String frominDate = tripModel.getFrom_date();
+        SimpleDateFormat inSDF = new SimpleDateFormat("MM/dd/yyyy");
+        SimpleDateFormat outSDF = new SimpleDateFormat("yyyy-MM-dd");
+        String frominDate = tripModel.getFrom_date() != null ? tripModel.getFrom_date().trim() : "";
+        String fromoutDate = frominDate;
         try {
-            Date date = inSDF.parse(frominDate);
-            fromoutDate = outSDF.format(date);
+            if (frominDate.contains("/")) {
+                fromoutDate = outSDF.format(inSDF.parse(frominDate));
+            }
         }
-        catch (ParseException date) {
-            // empty catch block
-        }
-        String tooutDate = "";
-        String toinDate = tripModel.getTo_date();
+        catch (ParseException ignored) {}
+        String toinDate = tripModel.getTo_date() != null ? tripModel.getTo_date().trim() : "";
+        String tooutDate = toinDate;
         try {
-            Date date = inSDF.parse(toinDate);
-            tooutDate = outSDF.format(date);
+            if (toinDate.contains("/")) {
+                tooutDate = outSDF.format(inSDF.parse(toinDate));
+            }
         }
-        catch (ParseException date) {
-            // empty catch block
-        }
+        catch (ParseException ignored) {}
         PreparedStatement preparedStatement3 = null;
         try {
-            if (!s.equals(" ") && !s.equals(null) && kkk.equals(null) && kkk.equals(" ")) {
-                cond = " and customer_no='" + s + "' ";
-                preparedStatement3 = conn.prepareStatement("SELECT *  FROM lr WHERE date BETWEEN '" + fromoutDate + "' AND '" + tooutDate + "' " + cond + "  order by lr.date");
-            } else if (s.equals(" ") && s.equals(null) && !kkk.equals(null) && !kkk.equals(" ")) {
-                cond = " and vehicle_Type='" + s + "' ";
-                preparedStatement3 = conn.prepareStatement("SELECT *  FROM lr WHERE date BETWEEN '" + fromoutDate + "' AND '" + tooutDate + "' " + cond + "  order by lr.date");
-            } else {
-                preparedStatement3 = conn.prepareStatement("SELECT *  FROM lr WHERE date BETWEEN '" + fromoutDate + "' AND '" + tooutDate + "' order by lr.date");
+            if (s != null && !s.trim().isEmpty()) {
+                cond += " and customer_no='" + s.trim() + "' ";
             }
-            System.out.println("------------------------" + preparedStatement3);
+            if (kkk != null && !kkk.trim().isEmpty()) {
+                cond += " and vehicle_Type='" + kkk.trim() + "' ";
+            }
+            preparedStatement3 = conn.prepareStatement("SELECT * FROM lr WHERE date BETWEEN ? AND ? " + cond + " order by lr.date");
+            preparedStatement3.setString(1, fromoutDate);
+            preparedStatement3.setString(2, tooutDate);
             ResultSet resultSet3 = preparedStatement3.executeQuery();
-            System.out.println("------------------------" + preparedStatement3);
             while (resultSet3.next()) {
-                PreparedStatement preparedStatement333;
-                ResultSet resultSet333;
                 TripModel bean1 = new TripModel();
                 bean1.setSale_date(resultSet3.getString("date"));
                 bean1.setLr_number(resultSet3.getString("LR_no"));
                 bean1.setDealer_id(resultSet3.getString("Customer_name"));
                 bean1.setVehicle_Type(resultSet3.getString("Vehicle_Type"));
-                PreparedStatement preparedStatement33 = conn.prepareStatement("SELECT *  FROM pricing  WHERE inquiry_id='" + resultSet3.getString("inquiry_id") + "' ");
+                double pricingTotal = 0.0;
+                double lrTotal = 0.0;
+                PreparedStatement preparedStatement33 = conn.prepareStatement("SELECT * FROM pricing WHERE inquiry_id=?");
+                preparedStatement33.setString(1, resultSet3.getString("inquiry_id"));
                 ResultSet resultSet33 = preparedStatement33.executeQuery();
                 if (resultSet33.next()) {
-                    bean1.setTotal_amt(resultSet33.getString("total"));
+                    String pTot = resultSet33.getString("total");
+                    bean1.setTotal_amt(pTot);
+                    try {
+                        if (pTot != null && !pTot.trim().isEmpty()) pricingTotal = Double.parseDouble(pTot.trim());
+                    } catch (Exception ignored) {}
                 }
-                if ((resultSet333 = (preparedStatement333 = conn.prepareStatement("SELECT *  FROM order_table  WHERE lr_no='" + resultSet3.getString("LR_no") + "' ")).executeQuery()).next()) {
+                DBConnection.closeQuietly(resultSet33, preparedStatement33);
+                PreparedStatement preparedStatement333 = conn.prepareStatement("SELECT * FROM order_table WHERE lr_no=?");
+                preparedStatement333.setString(1, resultSet3.getString("LR_no"));
+                ResultSet resultSet333 = preparedStatement333.executeQuery();
+                if (resultSet333.next()) {
                     bean1.setPump_receipt(resultSet333.getString("route"));
                 }
-                bean1.setTotal_amount(resultSet3.getString("total_amount"));
-                int aa = Integer.parseInt(resultSet33.getString("total"));
-                int bb = Integer.parseInt(resultSet3.getString("total_amount"));
-                int profit = bb - aa;
+                DBConnection.closeQuietly(resultSet333, preparedStatement333);
+                String tAmt = resultSet3.getString("total_amount");
+                bean1.setTotal_amount(tAmt);
+                try {
+                    if (tAmt != null && !tAmt.trim().isEmpty()) lrTotal = Double.parseDouble(tAmt.trim());
+                } catch (Exception ignored) {}
+                int profit = (int) Math.round(lrTotal - pricingTotal);
                 bean1.setProfit(profit);
                 list.add(bean1);
             }
+            DBConnection.closeQuietly(resultSet3, preparedStatement3);
         }
         catch (Exception e) {
             e.printStackTrace();
@@ -3092,7 +3117,7 @@ public class TripDao {
             pst2.setString(11, tripModel.getTotal_amount());
             pst2.setString(12, tripModel.getAdvance());
             System.out.println("3334");
-            pst2.setString(13, "aa");
+            pst2.setString(13, tripModel.getBalance());
             System.out.println("3335");
             pst2.setString(14, cust[1]);
             System.out.println("444");
@@ -3174,19 +3199,30 @@ public class TripDao {
             e.printStackTrace();
         }
         try {
-            PreparedStatement pst03 = conn.prepareStatement("update transportercreditdebit set Customercode=?, date=?, trip_id=?, updown_id=?,source=?, destination=?,  Amount=?, Name=?, Documentsno=?, Typecode=?, type=?, transporter_code=? where LR_no='" + tripModel.getLr_number() + "'");
+            String ledgerAmt = tripModel.getTotal_amount();
+            try {
+                PreparedStatement pstPrc = conn.prepareStatement("select total from pricing where inquiry_id=?");
+                pstPrc.setString(1, tripModel.getInquiry_id());
+                ResultSet rsPrc = pstPrc.executeQuery();
+                if (rsPrc.next() && rsPrc.getString("total") != null && !rsPrc.getString("total").trim().isEmpty()) {
+                    ledgerAmt = rsPrc.getString("total");
+                }
+                DBConnection.closeQuietly(rsPrc, pstPrc);
+            } catch (Exception ignored) {}
+            PreparedStatement pst03 = conn.prepareStatement("update transportercreditdebit set Customercode=?, date=?, trip_id=?, updown_id=?, source=?, destination=?, Amount=?, Name=?, Documentsno=?, Typecode=?, type=?, transporter_code=? where LR_no=? and Typecode='101'");
             pst03.setString(1, cust[1]);
             pst03.setString(2, CoreData.getDateFormatAsDb(tripModel.getDate()));
             pst03.setString(3, tripModel.getTrip_id());
             pst03.setString(4, tripModel.getUpdown_id());
             pst03.setString(5, tripModel.getSource());
             pst03.setString(6, tripModel.getDestination());
-            pst03.setString(7, tripModel.getTotal_amount());
+            pst03.setString(7, ledgerAmt);
             pst03.setString(8, trans[0]);
-            pst03.setString(9, tripModel.getCommission_id());
+            pst03.setString(9, tripModel.getLr_number());
             pst03.setString(10, "101");
-            pst03.setString(11, "Debit");
+            pst03.setString(11, "Credit");
             pst03.setString(12, trans[1]);
+            pst03.setString(13, tripModel.getLr_number());
             int c3 = pst03.executeUpdate();
             System.out.println("c3 :" + c3);
             response = "success";
@@ -3201,10 +3237,18 @@ public class TripDao {
     public String lrCancel(TripModel tripModel, String lr_number, userinfo bean) {
         Connection conn = connection.getConnection();
         try {
-            String q1 = "update lr set status='cancel' where LR_no='" + lr_number + "'";
-            PreparedStatement ps = conn.prepareStatement(q1);
-            System.out.println("SQL:" + ps);
+            PreparedStatement ps = conn.prepareStatement("update lr set status='cancel' where LR_no=?");
+            ps.setString(1, lr_number);
             ps.executeUpdate();
+            DBConnection.closeQuietly(null, ps);
+            PreparedStatement psComm = conn.prepareStatement("delete from commission where LR_no=?");
+            psComm.setString(1, lr_number);
+            psComm.executeUpdate();
+            DBConnection.closeQuietly(null, psComm);
+            PreparedStatement psLed = conn.prepareStatement("delete from transportercreditdebit where LR_no=? and Typecode='101'");
+            psLed.setString(1, lr_number);
+            psLed.executeUpdate();
+            DBConnection.closeQuietly(null, psLed);
         }
         catch (SQLException e) {
             e.printStackTrace();
@@ -3343,8 +3387,8 @@ public class TripDao {
                         pst9.setString(12, "");
                         e1.printStackTrace();
                     }
-                    pst9.setString(13, sskk[0]);
-                    pst9.setString(14, sskk[1]);
+                    pst9.setString(13, sskk[1]);
+                    pst9.setString(14, sskk[0]);
                     System.out.println("SQL:" + pst9);
                     int k1 = pst9.executeUpdate();
                     System.out.println("SQL55555555555555555555555555------------:" + pst9);
@@ -3386,6 +3430,9 @@ public class TripDao {
         }
         catch (Exception exception) {
             // empty catch block
+        }
+        finally {
+            DBConnection.closeConnection();
         }
         return response;
     }
@@ -3501,12 +3548,12 @@ public class TripDao {
                 q = pst4.executeUpdate();
                 System.out.println("1111111111111111111222222222222233333333333333-------------" + pst4);
                 if (dpb.getType().equals("Debit")) {
-                    PreparedStatement pst31 = conn.prepareStatement("Insert into transportercreditdebit(Customercode,Date,Documentsno,Remark,Typecode,type,Amount,Name) VALUES ('" + code + "','" + CoreData.getDateFormatAsDb(dpb.getPayment_date()) + "','" + stringValue + "','Debit Note','101','Debit','" + dpb.getDealer_payment_amt() + "','" + name + "')");
+                    PreparedStatement pst31 = conn.prepareStatement("Insert into transportercreditdebit(Transporter_code,Date,Documentsno,Remark,Typecode,type,Amount,Name) VALUES ('" + code + "','" + CoreData.getDateFormatAsDb(dpb.getPayment_date()) + "','" + stringValue + "','Debit Note','101','Debit','" + dpb.getDealer_payment_amt() + "','" + name + "')");
                     System.out.println(pst31);
                     int i = pst31.executeUpdate();
                     System.out.println("11111111111111111112222222222222333333333333334444444-------------" + pst31);
                 } else {
-                    PreparedStatement pst31 = conn.prepareStatement("Insert into transportercreditdebit(Customercode,Date,Documentsno,Remark,Typecode,type,Amount,Name) VALUES ('" + code + "','" + CoreData.getDateFormatAsDb(dpb.getPayment_date()) + "','" + stringValue + "','Credit Note','201','Credit','" + dpb.getDealer_payment_amt() + "','" + name + "')");
+                    PreparedStatement pst31 = conn.prepareStatement("Insert into transportercreditdebit(Transporter_code,Date,Documentsno,Remark,Typecode,type,Amount,Name) VALUES ('" + code + "','" + CoreData.getDateFormatAsDb(dpb.getPayment_date()) + "','" + stringValue + "','Credit Note','201','Credit','" + dpb.getDealer_payment_amt() + "','" + name + "')");
                     System.out.println(pst31);
                     int i = pst31.executeUpdate();
                     System.out.println("11111111111111111112222222222222333333333333334444444-------------" + pst31);
@@ -3516,6 +3563,9 @@ public class TripDao {
         }
         catch (Exception e) {
             response = "fail";
+        }
+        finally {
+            DBConnection.closeConnection();
         }
         return response;
     }
@@ -3569,6 +3619,9 @@ public class TripDao {
         catch (Exception exception) {
             // empty catch block
         }
+        finally {
+            DBConnection.closeConnection();
+        }
         return list;
     }
 
@@ -3617,6 +3670,9 @@ public class TripDao {
         }
         catch (Exception exception) {
             // empty catch block
+        }
+        finally {
+            DBConnection.closeConnection();
         }
         return list;
     }
@@ -3781,7 +3837,7 @@ public class TripDao {
                 TripModel bean1 = new TripModel();
                 BigDecimal debit = resultSet3.getBigDecimal("Debito");
                 BigDecimal credit = resultSet3.getBigDecimal("Credito");
-                BigDecimal temp = debit.subtract(credit);
+                BigDecimal temp = credit.subtract(debit);
                 tempSaldo = tempSaldo.add(temp);
                 System.out.println("<<<<<" + tempSaldo);
                 bean1.setTotal_amount("" + tempSaldo);
@@ -3829,7 +3885,7 @@ public class TripDao {
                         TripModel bean2 = new TripModel();
                         debit = resultSet3uu.getBigDecimal("Debito");
                         credit = resultSet3uu.getBigDecimal("Credito");
-                        temp = debit.subtract(credit);
+                        temp = credit.subtract(debit);
                         tempSaldo = tempSaldo.add(temp);
                         System.out.println("<<<<<" + tempSaldo);
                         bean2.setTotal_amount("" + tempSaldo);
@@ -3957,11 +4013,18 @@ public class TripDao {
                     ResultSet rsz = pstz.executeQuery();
                     System.out.println("1...." + pstz);
                     while (rsz.next()) {
-                        Double invtott = Double.parseDouble(rsz.getString("total"));
-                        invtott = invtott + Double.parseDouble(tripModel.getExp_amount());
-                        String q1 = "update invoice set total='" + invtott + "',remaining_amount='" + invtott + "' where invoice_no='" + tripModel.getTrip_id() + "'";
-                        PreparedStatement ps = conn.prepareStatement(q1);
+                        double expVal = Double.parseDouble(tripModel.getExp_amount());
+                        double origTotal = Double.parseDouble(rsz.getString("total"));
+                        double invtott = origTotal + expVal;
+                        String remStr = rsz.getString("remaining_amount");
+                        double curRem = (remStr != null && !remStr.trim().isEmpty()) ? Double.parseDouble(remStr.trim()) : origTotal;
+                        double newRem = curRem + expVal;
+                        PreparedStatement ps = conn.prepareStatement("update invoice set total=?, remaining_amount=? where invoice_no=?");
+                        ps.setString(1, String.valueOf(invtott));
+                        ps.setString(2, String.valueOf(newRem));
+                        ps.setString(3, tripModel.getTrip_id());
                         ps.executeUpdate();
+                        DBConnection.closeQuietly(null, ps);
                     }
                 }
                 catch (SQLException e) {
