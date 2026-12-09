@@ -146,7 +146,7 @@ ModelDriven<invoicebean1> {
         Map session = ActionContext.getContext().getSession();
         userinfo bean = new userinfo();
         bean = (userinfo)session.get("USER_PROFILE");
-        this.response = new job_card_dao().getnvnumber();
+        this.response = new job_card_dao().getnvnumber(bean);
         this.request.setAttribute("response", (Object)this.response);
         System.out.println(">>>" + this.response);
         return "success";
@@ -307,9 +307,7 @@ ModelDriven<invoicebean1> {
                     if (!resultSetx.next()) break block68;
                     this.ib.setCustomer_name(resultSetx.getString("customer_name"));
                     this.ib.setAddress(resultSetx.getString("customer_address"));
-                    this.ib.setVat("customer_gst_no");
-                    this.ib.setCust_subname("");
-                    this.ib.setState("state");
+                    this.ib.setVat(resultSetx.getString("customer_gst_no")); this.ib.setCust_subname(""); this.ib.setState(resultSetx.getString("state"));
                     String mob = "mobile_no";
                     try {
                         if (!resultSetx.getString("mobile_no").equals("") && !resultSetx.getString("mobile_no").equals(null)) {
@@ -319,7 +317,7 @@ ModelDriven<invoicebean1> {
                     catch (Exception e) {
                         mob = "";
                     }
-                    this.ib.setMobile(String.valueOf(resultSetx.getString("mobile_no")) + " " + mob);
+                    this.ib.setMobile(resultSetx.getString("mobile_no"));
                 }
                 catch (Exception preparedStatementx) {
                     // empty catch block
@@ -359,7 +357,7 @@ ModelDriven<invoicebean1> {
                         // empty catch block
                     }
                     try {
-                        sgst += Double.parseDouble(this.ib.getGstamount1()[j1]);
+                        sgst += Double.parseDouble(this.ib.getGstamount2()[j1]);
                     }
                     catch (Exception exception) {
                         // empty catch block
@@ -544,7 +542,7 @@ ModelDriven<invoicebean1> {
             this.total1 = (double)Math.round(this.sumt1 * 100.0) / 100.0;
             this.netamt = String.format("%.2f", this.total1);
             this.total2 = (double)Math.round(this.sumt2 * 100.0) / 100.0;
-            this.naettax = String.format("%.2f", this.total2 + this.total2);
+            this.naettax = String.format("%.2f", cgst + sgst);
             this.total3 = Math.round(this.sumt3);
             this.gross = String.format("%.2f", this.total3);
             BigDecimal tabono = BigDecimal.ZERO;
@@ -673,9 +671,7 @@ ModelDriven<invoicebean1> {
                     if (!resultSetx.next()) break block68;
                     this.ib.setCustomer_name(resultSetx.getString("customer_name"));
                     this.ib.setAddress(resultSetx.getString("customer_address"));
-                    this.ib.setVat("customer_gst_no");
-                    this.ib.setCust_subname("");
-                    this.ib.setState("state");
+                    this.ib.setVat(resultSetx.getString("customer_gst_no")); this.ib.setCust_subname(""); this.ib.setState(resultSetx.getString("state"));
                     String mob = "mobile_no";
                     try {
                         if (!resultSetx.getString("mobile_no").equals("") && !resultSetx.getString("mobile_no").equals(null)) {
@@ -685,7 +681,7 @@ ModelDriven<invoicebean1> {
                     catch (Exception e) {
                         mob = "";
                     }
-                    this.ib.setMobile(String.valueOf(resultSetx.getString("mobile_no")) + " " + mob);
+                    this.ib.setMobile(resultSetx.getString("mobile_no"));
                 }
                 catch (Exception preparedStatementx) {
                     // empty catch block
@@ -722,7 +718,7 @@ ModelDriven<invoicebean1> {
                         // empty catch block
                     }
                     try {
-                        sgst += Double.parseDouble(this.ib.getGstamount1()[j1]);
+                        sgst += Double.parseDouble(this.ib.getGstamount2()[j1]);
                     }
                     catch (Exception exception) {
                         // empty catch block
@@ -1026,7 +1022,7 @@ ModelDriven<invoicebean1> {
                         this.ib.setVat(resultSetx.getString("gstn"));
                         this.ib.setState(resultSetx.getString("state"));
                         String mob = "";
-                        this.ib.setMobile(String.valueOf(resultSetx.getString("mobile_no")) + " " + mob);
+                        this.ib.setMobile(resultSetx.getString("mobile_no"));
                     }
                     if (!this.ib.getPrintbutton2().equalsIgnoreCase("printbutton2")) break block68;
                     int rr = 0;
@@ -1294,10 +1290,7 @@ ModelDriven<invoicebean1> {
                         } else {
                             WholeNumber = this.ib.getGgtotal();
                         }
-                        if (!isDecimal) {
-                            String temp = " " + EnglishNumberToWords.convert(Integer.parseInt(this.ib.getGrossamt())) + "  only";
-                            this.ib.setAmountinwords(temp.toUpperCase());
-                        }
+                        if (isDecimal) { String temp = " " + AmtInWord.getAmtInWord(Integer.parseInt(WholeNumber)); this.ib.setAmountinwords(temp.toUpperCase()); } else { String temp = " " + EnglishNumberToWords.convert(Integer.parseInt(this.ib.getGrossamt())) + "  only"; this.ib.setAmountinwords(temp.toUpperCase()); }
                     }
                     catch (Exception e) {
                         System.out.println("Error: IFC_P_Pedidos_Action  in Print3:" + e.getMessage());

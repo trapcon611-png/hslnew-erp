@@ -238,7 +238,7 @@ public class Dc_Dao {
                     catch (Exception exception) {
                         // empty catch block
                     }
-                    bean1.setSgstamt("" + tottax);
+                    bean1.setSgstamt("" + cgstamt);
                     bean1.setCgstamt("" + cgstamt);
                     bean1.setTotamt("" + totamt);
                 }
@@ -366,7 +366,7 @@ public class Dc_Dao {
                 catch (Exception exception) {
                     // empty catch block
                 }
-                bean1.setSgstamt("" + tottax);
+                bean1.setSgstamt("" + cgstamt);
                 bean1.setCgstamt("" + cgstamt);
                 bean1.setTotamt("" + totamt);
             }
@@ -692,7 +692,7 @@ public class Dc_Dao {
                     catch (Exception exception) {
                         // empty catch block
                     }
-                    bean1.setSgstamt("" + tottax);
+                    bean1.setSgstamt("" + cgstamt);
                     bean1.setCgstamt("" + cgstamt);
                     bean1.setTotamt(String.valueOf(totamt));
                 } else {
@@ -1076,7 +1076,7 @@ public class Dc_Dao {
             bean1.setDcnox(resultSet12xx.getString("dcno"));
             bean1.setLr_amt(resultSet12xx.getString("lr_amount"));
             bean1.setDcdatex(resultSet12xx.getString("dcdate"));
-            bean1.setTermcond(resultSet12xx.getString("termconnd"));
+            bean1.setTermcond(resultSet12xx.getString("termcond"));
             bean1.setTransport1(resultSet12xx.getString("transmode"));
             bean1.setContactp(resultSet12xx.getString("contactp"));
             bean1.setContactno(resultSet12xx.getString("contactpno"));
@@ -1372,7 +1372,7 @@ public class Dc_Dao {
                 catch (Exception exception) {
                     // empty catch block
                 }
-                bean1.setSgstamt("" + tottax);
+                bean1.setSgstamt("" + cgstamt);
                 bean1.setCgstamt("" + cgstamt);
                 bean1.setTotamt(String.valueOf(totamt));
             }

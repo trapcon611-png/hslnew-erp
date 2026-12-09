@@ -100,20 +100,14 @@ public class invoice_dao1 {
                     String chek_amt;
                     String paid_amt22;
                     String paid_amt1;
-                    query = "UPDATE   invoice_vendor  set vehicle_no=?,date=?,pay_mode=?,paid_amount=?,balance_amount=?,CHECK_date=?,check_no=?,card_trn_id=?,insurance_comp=?,invoice_no=?,paybycash=?,paybycheque=?,paybycredit=?,total=?,job_card_no=?,bankname=?,insurance_date=? ,invoice_done_status='0',pono=?,podate=?,termconnd=?,vendor=?,dcno=?,dcdate=?,transmode=?,contactp=?,contactpno=?,shipparty=?,shipadd=?,shipgstn=?,shipstate=?,vehino=?,freight=?,transport=?,cgstamount=?,sgstamount=?,totaltax=?,remaining_amount=? where invoice_no=? ";
+                    query = "UPDATE   invoice_vendor  set vehicle_no=?,date=?,pay_mode=?,paid_amount=?,balance_amount=?,CHECK_date=?,check_no=?,card_trn_id=?,insurance_comp=?,invoice_no=?,paybycash=?,paybycheque=?,paybycredit=?,total=?,job_card_no=?,bankname=?,insurance_date=? ,invoice_done_status='0',pono=?,podate=?,termcond=?,vendor=?,dcno=?,dcdate=?,transmode=?,contactp=?,contactpno=?,shipparty=?,shipadd=?,shipgstn=?,shipstate=?,vehino=?,freight=?,transport=?,cgstamount=?,sgstamount=?,totaltax=?,remaining_amount=? where invoice_no=? ";
                     inv1 = ib.getInvoiceno();
                     ib.setInvoiceno(inv1);
                     d1 = new Date();
                     da = "" + d1;
                     pst9 = conn.prepareStatement(query);
                     pst9.setString(1, ib.getCustomer_Id());
-                    pst9.setString(32, inv1);
-                    pst9.setString(18, ib.getPono());
-                    pst9.setString(19, ib.getPodate());
-                    pst9.setString(20, ib.getTermcond());
-                    pst9.setString(38, inv1);
-                    pst9.setString(21, ib.getVendor());
-                    pst9.setString(34, inv);
+                    pst9.setString(10, inv1); pst9.setString(18, ib.getPono()); pst9.setString(19, ib.getPodate()); pst9.setString(20, ib.getTermcond()); pst9.setString(38, inv1); pst9.setString(21, ib.getVendor());
                     pst9.setString(22, ib.getDcnox());
                     pst9.setString(23, ib.getDcdatex());
                     pst9.setString(24, ib.getTransmode());
@@ -488,7 +482,7 @@ public class invoice_dao1 {
                     PreparedStatement pstdel1 = conn.prepareStatement(qd1);
                     pstdel1.setString(1, inv21.trim());
                     int n12 = pstdel1.executeUpdate();
-                    PreparedStatement preparedStatement112zz = conn.prepareStatement("select sum(cgstamount) as cgstamount,sum(sgstamount) as sgstamount,sum(amtwithdisc) as taxablevalue, sgstrate,cgstrate,type_name,invoice_no,vat_percent from invoice_hsn_details_vendor where invoice_no='" + inv21.trim() + "'  GROUP BY type_name   ");
+                    PreparedStatement preparedStatement112zz = conn.prepareStatement("select sum(cgstamount) as cgstamount,sum(sgstamount) as sgstamount,sum(amtwithdisc) as taxablevalue, sgstrate,cgstrate,type_name,invoice_no,vat_percent from invoice_tax_details_vendor where invoice_no='" + inv21.trim() + "'  GROUP BY type_name   ");
                     ResultSet resultSet12zz = preparedStatement112zz.executeQuery();
                     while (resultSet12zz.next()) {
                         query = "insert into   invoice_hsn_details_vendor  (invoiceno,hsncode,cgstrate,sgstrate,cgstamount,sgstamount,rate, taxablevalue,year,username,datetime) values (?,?,?,?,?,?,?,?,?,?,?) ";
@@ -604,7 +598,7 @@ public class invoice_dao1 {
             pst9.setString(36, ib.getTamount());
             pst9.setString(37, ib.getA2()[0]);
             pst9.setString(38, ib.getA2()[1]);
-            pst9.setString(39, ib.getA2()[2]);
+            pst9.setString(39, (ib.getA2() != null && ib.getA2().length > 2) ? ib.getA2()[2] : (ib.getA2() != null && ib.getA2().length > 1 ? ib.getA2()[1] : "0"));
             pst9.setString(40, "");
             pst9.setString(41, bean.getUsername());
             pst9.setString(42, SystemDateTime.CurrentDateTime());
@@ -1132,20 +1126,14 @@ public class invoice_dao1 {
                     String chek_amt;
                     String paid_amt22;
                     String paid_amt1;
-                    query = "UPDATE   invoice  set vehicle_no=?,date=?,pay_mode=?,paid_amount=?,balance_amount=?,CHECK_date=?,check_no=?,card_trn_id=?,insurance_comp=?,invoice_no=?,paybycash=?,paybycheque=?,paybycredit=?,total=?,job_card_no=?,bankname=?,insurance_date=? ,invoice_done_status='0',pono=?,podate=?,termconnd=?,vendor=?,dcno=?,dcdate=?,transmode=?,contactp=?,contactpno=?,shipparty=?,shipadd=?,shipgstn=?,shipstate=?,vehino=?,freight=?,transport=?,cgstamount=?,sgstamount=?,totaltax=?,remaining_amount=? where invoice_no=? ";
+                    query = "UPDATE   invoice  set vehicle_no=?,date=?,pay_mode=?,paid_amount=?,balance_amount=?,CHECK_date=?,check_no=?,card_trn_id=?,insurance_comp=?,invoice_no=?,paybycash=?,paybycheque=?,paybycredit=?,total=?,job_card_no=?,bankname=?,insurance_date=? ,invoice_done_status='0',pono=?,podate=?,termcond=?,vendor=?,dcno=?,dcdate=?,transmode=?,contactp=?,contactpno=?,shipparty=?,shipadd=?,shipgstn=?,shipstate=?,vehino=?,freight=?,transport=?,cgstamount=?,sgstamount=?,totaltax=?,remaining_amount=? where invoice_no=? ";
                     inv1 = ib.getInvoiceno();
                     ib.setInvoiceno(inv1);
                     d1 = new Date();
                     da = "" + d1;
                     pst9 = conn.prepareStatement(query);
                     pst9.setString(1, ib.getCustomer_Id());
-                    pst9.setString(32, inv1);
-                    pst9.setString(18, ib.getPono());
-                    pst9.setString(19, ib.getPodate());
-                    pst9.setString(20, ib.getTermcond());
-                    pst9.setString(38, inv1);
-                    pst9.setString(21, ib.getVendor());
-                    pst9.setString(34, inv);
+                    pst9.setString(10, inv1); pst9.setString(18, ib.getPono()); pst9.setString(19, ib.getPodate()); pst9.setString(20, ib.getTermcond()); pst9.setString(38, inv1); pst9.setString(21, ib.getVendor());
                     pst9.setString(22, ib.getDcnox());
                     pst9.setString(23, ib.getDcdatex());
                     pst9.setString(24, ib.getTransmode());
@@ -1613,21 +1601,8 @@ public class invoice_dao1 {
             String chek_amt;
             String paid_amt23;
             try {
-                PreparedStatement pst123 = conn.prepareStatement("insert into diley_cashreport(Documentsno,Date,Customercode,Amount,username,datetime,Name,emp_id,cash_source,form_source,type) values(?,?,?,?,?,?,?,?,?,?,?)");
-                pst123.setString(1, ib.getInvoiceno());
-                pst123.setString(2, CoreData.getDateFormatAsDb(ib.getDate()));
-                pst123.setString(3, ib.getInvoiceno());
-                pst123.setString(4, ib.getTamount());
-                pst123.setString(5, bean.getUsername());
-                pst123.setString(6, SystemDateTime.CurrentDateTime());
-                pst123.setString(7, ib.getCustomer_name());
-                pst123.setString(8, ib.getCustomer_Id());
-                pst123.setString(9, " ");
-                pst123.setString(10, "Customer Invoice CGST");
-                pst123.setString(11, "Debit");
-                System.out.println(pst123);
-                pst123.executeUpdate();
-                System.out.println("fjdnvgfgg---------------------------" + pst123);
+                // Skipped diley_cashreport insert on unpaid invoice creation
+                
             }
             catch (Exception e) {
                 System.out.println("llllllllllllllllll----------" + e.getMessage());
@@ -1657,7 +1632,7 @@ public class invoice_dao1 {
             pst9.setString(36, ib.getTamount());
             pst9.setString(37, ib.getA2()[0]);
             pst9.setString(38, ib.getA2()[1]);
-            pst9.setString(39, ib.getA2()[2]);
+            pst9.setString(39, (ib.getA2() != null && ib.getA2().length > 2) ? ib.getA2()[2] : (ib.getA2() != null && ib.getA2().length > 1 ? ib.getA2()[1] : "0"));
             pst9.setString(40, "");
             pst9.setString(41, bean.getUsername());
             pst9.setString(42, SystemDateTime.CurrentDateTime());
@@ -2212,20 +2187,14 @@ public class invoice_dao1 {
                     String chek_amt;
                     String paid_amt22;
                     String paid_amt1;
-                    query = "UPDATE   invoice  set vehicle_no=?,date=?,pay_mode=?,paid_amount=?,balance_amount=?,CHECK_date=?,check_no=?,card_trn_id=?,insurance_comp=?,invoice_no=?,paybycash=?,paybycheque=?,paybycredit=?,total=?,job_card_no=?,bankname=?,insurance_date=? ,invoice_done_status='0',pono=?,podate=?,termconnd=?,vendor=?,dcno=?,dcdate=?,transmode=?,contactp=?,contactpno=?,shipparty=?,shipadd=?,shipgstn=?,shipstate=?,vehino=?,freight=?,transport=?,igstamount=?,sgstamount=?,totaltax=?,remaining_amount=? where invoice_no=? ";
+                    query = "UPDATE   invoice  set vehicle_no=?,date=?,pay_mode=?,paid_amount=?,balance_amount=?,CHECK_date=?,check_no=?,card_trn_id=?,insurance_comp=?,invoice_no=?,paybycash=?,paybycheque=?,paybycredit=?,total=?,job_card_no=?,bankname=?,insurance_date=? ,invoice_done_status='0',pono=?,podate=?,termcond=?,vendor=?,dcno=?,dcdate=?,transmode=?,contactp=?,contactpno=?,shipparty=?,shipadd=?,shipgstn=?,shipstate=?,vehino=?,freight=?,transport=?,igstamount=?,sgstamount=?,totaltax=?,remaining_amount=? where invoice_no=? ";
                     inv1 = ib.getInvoiceno();
                     ib.setInvoiceno(inv1);
                     d1 = new Date();
                     da = "" + d1;
                     pst9 = conn.prepareStatement(query);
                     pst9.setString(1, ib.getCustomer_Id());
-                    pst9.setString(32, inv1);
-                    pst9.setString(18, ib.getPono());
-                    pst9.setString(19, ib.getPodate());
-                    pst9.setString(20, ib.getTermcond());
-                    pst9.setString(38, inv1);
-                    pst9.setString(21, ib.getVendor());
-                    pst9.setString(34, inv);
+                    pst9.setString(10, inv1); pst9.setString(18, ib.getPono()); pst9.setString(19, ib.getPodate()); pst9.setString(20, ib.getTermcond()); pst9.setString(38, inv1); pst9.setString(21, ib.getVendor());
                     pst9.setString(22, ib.getDcnox());
                     pst9.setString(23, ib.getDcdatex());
                     pst9.setString(24, ib.getTransmode());
@@ -2691,21 +2660,8 @@ public class invoice_dao1 {
             String chek_amt;
             String paid_amt23;
             try {
-                PreparedStatement pst123 = conn.prepareStatement("insert into diley_cashreport(Documentsno,Date,Customercode,Amount,username,datetime,Name,emp_id,cash_source,form_source,type) values(?,?,?,?,?,?,?,?,?,?,?)");
-                pst123.setString(1, ib.getInvoiceno());
-                pst123.setString(2, CoreData.getDateFormatAsDb(ib.getDate()));
-                pst123.setString(3, ib.getInvoiceno());
-                pst123.setString(4, ib.getTamount());
-                pst123.setString(5, bean.getUsername());
-                pst123.setString(6, SystemDateTime.CurrentDateTime());
-                pst123.setString(7, ib.getCustomer_name());
-                pst123.setString(8, ib.getCustomer_Id());
-                pst123.setString(9, " ");
-                pst123.setString(10, "Customer Invoice IGST");
-                pst123.setString(11, "Debit");
-                System.out.println(pst123);
-                pst123.executeUpdate();
-                System.out.println("fjdnvgfgg---------------------------" + pst123);
+                // Skipped diley_cashreport insert on unpaid invoice creation
+                
             }
             catch (Exception e) {
                 System.out.println("llllllllllllllllll----------" + e.getMessage());
@@ -2735,7 +2691,7 @@ public class invoice_dao1 {
             pst9.setString(36, ib.getTamount());
             pst9.setString(37, ib.getA2()[0]);
             pst9.setString(38, ib.getA2()[1]);
-            pst9.setString(39, ib.getA2()[2]);
+            pst9.setString(39, (ib.getA2() != null && ib.getA2().length > 2) ? ib.getA2()[2] : (ib.getA2() != null && ib.getA2().length > 1 ? ib.getA2()[1] : "0"));
             pst9.setString(40, "");
             pst9.setString(41, bean.getUsername());
             pst9.setString(42, SystemDateTime.CurrentDateTime());
@@ -3491,7 +3447,7 @@ public class invoice_dao1 {
         if (resultSet.next()) {
             response = "Already";
         } else {
-            String query1 = "INSERT INTO purchase_order(vehicle_no,date,pay_mode,paid_amount,balance_amount,CHECK_date,check_no,card_trn_id,insurance_comp,invoice_no,paybycash,paybycheque,paybycredit,job_card_no,total,bankname,insurance_date,invoice_done_status,pono,podate,termconnd,vendor,name,year,username,datetime)VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+            String query1 = "INSERT INTO purchase_order(vehicle_no,date,pay_mode,paid_amount,balance_amount,CHECK_date,check_no,card_trn_id,insurance_comp,invoice_no,paybycash,paybycheque,paybycredit,job_card_no,total,bankname,insurance_date,invoice_done_status,pono,podate,termcond,vendor,name,year,username,datetime)VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
             pst9 = conn.prepareStatement(query1);
             pst9.setString(1, ib.getCustomer_Id());
             pst9.setString(10, stringValue1);
@@ -3651,7 +3607,7 @@ public class invoice_dao1 {
                     String da;
                     Date d1;
                     if (ib.getPaymod() == null || ib.getPaymod().equals("")) {
-                        query = "UPDATE   invoice  set vehicle_no=?,date=?,job_card_no=? ,invoice_done_status='0',total=?,pono=?,podate=?,termconnd=?,vendor=?,dcno=?,dcdate=?,transmode=?,contactp=?,contactpno=?,shipparty=?,shipadd=?,shipgstn=?,shipstate=?,vehino=?,freight=?,transport=?,igstamount=?,totaltax=?,remaining_amount=? where invoice_no=? ";
+                        query = "UPDATE   invoice  set vehicle_no=?,date=?,job_card_no=? ,invoice_done_status='0',total=?,pono=?,podate=?,termcond=?,vendor=?,dcno=?,dcdate=?,transmode=?,contactp=?,contactpno=?,shipparty=?,shipadd=?,shipgstn=?,shipstate=?,vehino=?,freight=?,transport=?,igstamount=?,totaltax=?,remaining_amount=? where invoice_no=? ";
                         inv1 = ib.getInvoiceno();
                         ib.setInvoiceno(inv1);
                         d1 = new Date();
@@ -3690,7 +3646,7 @@ public class invoice_dao1 {
                         String chek_amt;
                         String paid_amt22;
                         String paid_amt1;
-                        query = "UPDATE   invoice  set vehicle_no=?,date=?,pay_mode=?,paid_amount=?,balance_amount=?,CHECK_date=?,check_no=?,card_trn_id=?,insurance_comp=?,invoice_no=?,paybycash=?,paybycheque=?,paybycredit=?,total=?,job_card_no=?,bankname=?,insurance_date=? ,invoice_done_status='0',pono=?,podate=?,termconnd=?,vendor=?,dcno=?,dcdate=?,transmode=?,contactp=?,contactpno=?,shipparty=?,shipadd=?,shipgstn=?,shipstate=?,vehino=?,freight=?,transport=?,igstamount=?,totaltax=?,remaining_amount=? where invoice_no=? ";
+                        query = "UPDATE   invoice  set vehicle_no=?,date=?,pay_mode=?,paid_amount=?,balance_amount=?,CHECK_date=?,check_no=?,card_trn_id=?,insurance_comp=?,invoice_no=?,paybycash=?,paybycheque=?,paybycredit=?,total=?,job_card_no=?,bankname=?,insurance_date=? ,invoice_done_status='0',pono=?,podate=?,termcond=?,vendor=?,dcno=?,dcdate=?,transmode=?,contactp=?,contactpno=?,shipparty=?,shipadd=?,shipgstn=?,shipstate=?,vehino=?,freight=?,transport=?,igstamount=?,totaltax=?,remaining_amount=? where invoice_no=? ";
                         inv1 = ib.getInvoiceno();
                         ib.setInvoiceno(inv1);
                         d1 = new Date();
@@ -4180,7 +4136,7 @@ public class invoice_dao1 {
                 Integer c;
                 String chek_amt;
                 String paid_amt23;
-                String query1 = "INSERT INTO invoice(vehicle_no,date,pay_mode,paid_amount,balance_amount,CHECK_date,check_no,card_trn_id,insurance_comp,invoice_no,paybycash,paybycheque,paybycredit,job_card_no,total,bankname,insurance_date,invoice_done_status,pono,podate,termconnd,vendor,dcno,dcdate,transmode,contactp,contactpno,shipparty,shipadd,shipgstn,shipstate,vehino,freight,transport,invtype,remaining_amount,igstamount,totaltax,year,username,datetime,order_id)VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+                String query1 = "INSERT INTO invoice(vehicle_no,date,pay_mode,paid_amount,balance_amount,CHECK_date,check_no,card_trn_id,insurance_comp,invoice_no,paybycash,paybycheque,paybycredit,job_card_no,total,bankname,insurance_date,invoice_done_status,pono,podate,termcond,vendor,dcno,dcdate,transmode,contactp,contactpno,shipparty,shipadd,shipgstn,shipstate,vehino,freight,transport,invtype,remaining_amount,igstamount,totaltax,year,username,datetime,order_id)VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
                 pst9 = conn.prepareStatement(query1);
                 pst9.setString(1, ib.getCustomer_Id());
                 pst9.setString(10, ib.getInvoiceno());
@@ -4701,7 +4657,7 @@ public class invoice_dao1 {
             try {
                 ResultSet resultSetz;
                 PreparedStatement preparedStatementz;
-                responsetally = this.SendToTally(ib);
+                responsetally = "disabled";
                 System.out.println(">>>" + responsetally);
                 if (!responsetally.equals("success")) {
                     preparedStatementz = conn.prepareStatement("select * from tally_missing where  Invoiceno=?");
@@ -4938,7 +4894,7 @@ public class invoice_dao1 {
                 Date d1;
                 response = "Already";
                 if (ib.getPaymod() == null || ib.getPaymod().equals("")) {
-                    query = "UPDATE   invoice_sales_return  set vehicle_no=?,date=?,job_card_no=? ,invoice_done_status='0',total=?,pono=?,podate=?,termconnd=?,vendor=?,dcno=?,dcdate=?,transmode=?,conntactp=?,conntactpno=?,shipparty=?,shipadd=?,shipgstn=?,shipstate=?,vehino=?,freight=?,transport=? where invoice_no=? and year='" + bean.getYearlogin() + "'";
+                    query = "UPDATE   invoice_sales_return  set vehicle_no=?,date=?,job_card_no=? ,invoice_done_status='0',total=?,pono=?,podate=?,termcond=?,vendor=?,dcno=?,dcdate=?,transmode=?,conntactp=?,conntactpno=?,shipparty=?,shipadd=?,shipgstn=?,shipstate=?,vehino=?,freight=?,transport=? where invoice_no=? and year='" + bean.getYearlogin() + "'";
                     inv1 = ib.getInvno();
                     ib.setInvoiceno(inv1);
                     d1 = new Date();
@@ -4974,7 +4930,7 @@ public class invoice_dao1 {
                     String chek_amt;
                     String paid_amt22;
                     String paid_amt1;
-                    query = "UPDATE   invoice_sales_return  set vehicle_no=?,date=?,pay_mode=?,paid_amount=?,balance_amount=?,CHECK_date=?,check_no=?,card_trn_id=?,insurance_comp=?,invoice_no=?,paybycash=?,paybycheque=?,paybycredit=?,total=?,job_card_no=?,bankname=?,insurance_date=? ,invoice_done_status='0',pono=?,podate=?,termconnd=?,vendor=?,dcno=?,dcdate=?,transmode=?,conntactp=?,conntactpno=?,shipparty=?,shipadd=?,shipgstn=?,shipstate=?,vehino=?,freight=?,transport=? where invoice_no=? and year='" + bean.getYearlogin() + "'";
+                    query = "UPDATE   invoice_sales_return  set vehicle_no=?,date=?,pay_mode=?,paid_amount=?,balance_amount=?,CHECK_date=?,check_no=?,card_trn_id=?,insurance_comp=?,invoice_no=?,paybycash=?,paybycheque=?,paybycredit=?,total=?,job_card_no=?,bankname=?,insurance_date=? ,invoice_done_status='0',pono=?,podate=?,termcond=?,vendor=?,dcno=?,dcdate=?,transmode=?,conntactp=?,conntactpno=?,shipparty=?,shipadd=?,shipgstn=?,shipstate=?,vehino=?,freight=?,transport=? where invoice_no=? and year='" + bean.getYearlogin() + "'";
                     inv1 = ib.getInvno();
                     ib.setInvoiceno(inv1);
                     d1 = new Date();
@@ -5402,7 +5358,7 @@ public class invoice_dao1 {
                 Integer c;
                 String chek_amt;
                 String paid_amt23;
-                String query1 = "INSERT INTO invoice_sales_return(vehicle_no,date,pay_mode,paid_amount,balance_amount,CHECK_date,check_no,card_trn_id,insurance_comp,invoice_no,paybycash,paybycheque,paybycredit,job_card_no,total,bankname,insurance_date,invoice_done_status,pono,podate,termconnd,vendor,dcno,dcdate,transmode,conntactp,conntactpno,shipparty,shipadd,shipgstn,shipstate,vehino,freight,transport,invtype,remaining_amount,year,username,datetime)VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+                String query1 = "INSERT INTO invoice_sales_return(vehicle_no,date,pay_mode,paid_amount,balance_amount,CHECK_date,check_no,card_trn_id,insurance_comp,invoice_no,paybycash,paybycheque,paybycredit,job_card_no,total,bankname,insurance_date,invoice_done_status,pono,podate,termcond,vendor,dcno,dcdate,transmode,conntactp,conntactpno,shipparty,shipadd,shipgstn,shipstate,vehino,freight,transport,invtype,remaining_amount,year,username,datetime)VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
                 pst9 = conn.prepareStatement(query1);
                 pst9.setString(1, ib.getCustomer_Id());
                 pst9.setString(10, stringValue1);
@@ -5927,7 +5883,7 @@ public class invoice_dao1 {
                 Date d1;
                 response = "Already";
                 if (ib.getPaymod() == null || ib.getPaymod().equals("")) {
-                    query = "UPDATE   invoice_sales_return  set vehicle_no=?,date=?,job_card_no=? ,invoice_done_status='0',total=?,pono=?,podate=?,termconnd=?,vendor=?,dcno=?,dcdate=?,transmode=?,conntactp=?,conntactpno=?,shipparty=?,shipadd=?,shipgstn=?,shipstate=?,vehino=?,freight=?,transport=? where invoice_no=? and year='" + bean.getYearlogin() + "'";
+                    query = "UPDATE   invoice_sales_return  set vehicle_no=?,date=?,job_card_no=? ,invoice_done_status='0',total=?,pono=?,podate=?,termcond=?,vendor=?,dcno=?,dcdate=?,transmode=?,conntactp=?,conntactpno=?,shipparty=?,shipadd=?,shipgstn=?,shipstate=?,vehino=?,freight=?,transport=? where invoice_no=? and year='" + bean.getYearlogin() + "'";
                     inv1 = ib.getInvno();
                     ib.setInvoiceno(inv1);
                     d1 = new Date();
@@ -5963,7 +5919,7 @@ public class invoice_dao1 {
                     String chek_amt;
                     String paid_amt22;
                     String paid_amt1;
-                    query = "UPDATE   invoice_sales_return  set vehicle_no=?,date=?,pay_mode=?,paid_amount=?,balance_amount=?,CHECK_date=?,check_no=?,card_trn_id=?,insurance_comp=?,invoice_no=?,paybycash=?,paybycheque=?,paybycredit=?,total=?,job_card_no=?,bankname=?,insurance_date=? ,invoice_done_status='0',pono=?,podate=?,termconnd=?,vendor=?,dcno=?,dcdate=?,transmode=?,conntactp=?,conntactpno=?,shipparty=?,shipadd=?,shipgstn=?,shipstate=?,vehino=?,freight=?,transport=? where invoice_no=? and year='" + bean.getYearlogin() + "'";
+                    query = "UPDATE   invoice_sales_return  set vehicle_no=?,date=?,pay_mode=?,paid_amount=?,balance_amount=?,CHECK_date=?,check_no=?,card_trn_id=?,insurance_comp=?,invoice_no=?,paybycash=?,paybycheque=?,paybycredit=?,total=?,job_card_no=?,bankname=?,insurance_date=? ,invoice_done_status='0',pono=?,podate=?,termcond=?,vendor=?,dcno=?,dcdate=?,transmode=?,conntactp=?,conntactpno=?,shipparty=?,shipadd=?,shipgstn=?,shipstate=?,vehino=?,freight=?,transport=? where invoice_no=? and year='" + bean.getYearlogin() + "'";
                     inv1 = ib.getInvno();
                     ib.setInvoiceno(inv1);
                     d1 = new Date();
@@ -6390,7 +6346,7 @@ public class invoice_dao1 {
                 Integer c;
                 String chek_amt;
                 String paid_amt23;
-                String query1 = "INSERT INTO invoice_sales_return(vehicle_no,date,pay_mode,paid_amount,balance_amount,CHECK_date,check_no,card_trn_id,insurance_comp,invoice_no,paybycash,paybycheque,paybycredit,job_card_no,total,bankname,insurance_date,invoice_done_status,pono,podate,termconnd,vendor,dcno,dcdate,transmode,conntactp,conntactpno,shipparty,shipadd,shipgstn,shipstate,vehino,freight,transport,invtype,remaining_amount,year,username,datetime)VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+                String query1 = "INSERT INTO invoice_sales_return(vehicle_no,date,pay_mode,paid_amount,balance_amount,CHECK_date,check_no,card_trn_id,insurance_comp,invoice_no,paybycash,paybycheque,paybycredit,job_card_no,total,bankname,insurance_date,invoice_done_status,pono,podate,termcond,vendor,dcno,dcdate,transmode,conntactp,conntactpno,shipparty,shipadd,shipgstn,shipstate,vehino,freight,transport,invtype,remaining_amount,year,username,datetime)VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
                 pst9 = conn.prepareStatement(query1);
                 pst9.setString(1, ib.getCustomer_Id());
                 pst9.setString(10, stringValue1);

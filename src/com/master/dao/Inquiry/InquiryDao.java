@@ -1255,7 +1255,7 @@ public class InquiryDao {
             stringValue2 = (stringValue2 = String.valueOf(myval1)).length() == 1 ? "HSL/OR/000" + stringValue2 : (stringValue2.length() == 2 ? "HSL/OR/00" + stringValue2 : (stringValue2.length() == 3 ? "HSL/OR/0" + stringValue2 : "HSL/OR/" + stringValue2));
             im.setOrder_id(stringValue2);
         }
-        catch (Exception stringValue2) {
+        catch (Exception ignored2) {
             // empty catch block
         }
         try {
@@ -2446,7 +2446,7 @@ public class InquiryDao {
         String pref = "HSL";
         Object pst9 = null;
         Object pst99 = null;
-        PreparedStatement preparedStatement11 = conn.prepareStatement("select SUBSTRING(invoice_no,5,5)) as myval1 from invoice  ");
+        PreparedStatement preparedStatement11 = conn.prepareStatement("select max(CAST(SUBSTRING(invoice_no,5,5) AS UNSIGNED)) as myval1 from invoice  ");
         System.out.println("SQL:" + preparedStatement11);
         String mystr1 = "";
         int myval1 = 0;
@@ -2464,7 +2464,7 @@ public class InquiryDao {
                 mystr1 = "";
             }
         }
-        stringValue1 = mystr1.equals("") ? String.valueOf(pref) + "HSL//0000" + stringValue1 + "/" + Fyear : (String.valueOf(myval1).length() == 1 ? String.valueOf(pref) + "HSL//0000" + String.valueOf(myval1) + "/" + Fyear : (String.valueOf(myval1).length() == 2 ? String.valueOf(pref) + "HSL//000" + String.valueOf(myval1) + "/" + Fyear : (String.valueOf(myval1).length() == 3 ? String.valueOf(pref) + "HSL//00" + String.valueOf(myval1) + "/" + Fyear : (String.valueOf(myval1).length() == 4 ? String.valueOf(pref) + "HSL//0" + String.valueOf(myval1) + "/" + Fyear : String.valueOf(pref) + "/" + String.valueOf(myval1) + "/" + Fyear))));
+        stringValue1 = mystr1.equals("") ? String.valueOf(pref) + "/0000" + stringValue1 + "/" + Fyear : (String.valueOf(myval1).length() == 1 ? String.valueOf(pref) + "/0000" + String.valueOf(myval1) + "/" + Fyear : (String.valueOf(myval1).length() == 2 ? String.valueOf(pref) + "/000" + String.valueOf(myval1) + "/" + Fyear : (String.valueOf(myval1).length() == 3 ? String.valueOf(pref) + "/00" + String.valueOf(myval1) + "/" + Fyear : (String.valueOf(myval1).length() == 4 ? String.valueOf(pref) + "/0" + String.valueOf(myval1) + "/" + Fyear : String.valueOf(pref) + "/" + String.valueOf(myval1) + "/" + Fyear))));
         System.out.println("NO:" + stringValue1);
         DBConnection.closeConnection();
         return stringValue1;
@@ -2492,7 +2492,7 @@ public class InquiryDao {
                 if (rs.next()) {
                     code = rs.getString("customer_no");
                 }
-                PreparedStatement pst1 = conn.prepareStatement("insert into invoice(vehicle_no,date,invoice_no,total,job_card_no,invtype,remaining_amount,username,datetime,pono,dcno,name,to_add,lr_amount,termconnd,contactp,contactpno) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+                PreparedStatement pst1 = conn.prepareStatement("insert into invoice(vehicle_no,date,invoice_no,total,job_card_no,invtype,remaining_amount,username,datetime,pono,dcno,name,to_add,lr_amount,termcond,contactp,contactpno) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
                 pst1.setString(1, code);
                 pst1.setString(2, CoreData.getDateFormatAsDb(im.getDate()));
                 pst1.setString(3, im.getInvoiceno());
@@ -2521,21 +2521,8 @@ public class InquiryDao {
                 catch (Exception e) {
                     System.out.println(">>>>>>>>>>>>>" + e.getMessage());
                 }
-                PreparedStatement pst123 = conn.prepareStatement("insert into diley_cashreport(Documentsno,Date,Customercode,Amount,username,datetime,Name,emp_id,cash_source,form_source,type) values(?,?,?,?,?,?,?,?,?,?,?)");
-                pst123.setString(1, code);
-                pst123.setString(2, CoreData.getDateFormatAsDb(im.getDate()));
-                pst123.setString(3, im.getInvoiceno());
-                pst123.setString(4, totala);
-                pst123.setString(5, bean.getUsername());
-                pst123.setString(6, SystemDateTime.CurrentDateTime());
-                pst123.setString(7, im.getName());
-                pst123.setString(8, im.getCustomer_no());
-                pst123.setString(9, " ");
-                pst123.setString(10, "Customer Invoice");
-                pst123.setString(11, "Debit");
-                System.out.println(pst123);
-                pst123.executeUpdate();
-                System.out.println("fjdnvgfgg---------------------------" + pst123);
+                // Skipped diley_cashreport insert on unpaid invoice creation
+                
                 response = "success";
             }
             catch (Exception ps) {
@@ -2745,7 +2732,7 @@ public class InquiryDao {
                     TripModel tripModel1 = new TripModel();
                     tripModel1.setExp_parti(rs.getString("exp_parti"));
                     tripModel1.setExp_amount(rs.getString("exp_amount"));
-                    kks = Integer.parseInt(rs.getString("exp_amount"));
+                    kks = (int) Math.round(Double.parseDouble(rs.getString("exp_amount")));
                     tripModel1.setRemark1(rs.getString("remark"));
                     tripModel1.setVoucher_no(rs.getString("voucher_no"));
                     tripModel1.setDate(CoreData.getDateFormatAsUser(rs.getString("date")));
@@ -3128,7 +3115,7 @@ public class InquiryDao {
         String pref = "RM";
         Object pst9 = null;
         Object pst99 = null;
-        PreparedStatement preparedStatement11 = conn.prepareStatement("select SUBSTRING(rateid,4,5) as myval1 from rate_master  ");
+        PreparedStatement preparedStatement11 = conn.prepareStatement("select max(CAST(SUBSTRING(rateid,4,5) AS UNSIGNED)) as myval1 from rate_master  ");
         System.out.println("SQL:" + preparedStatement11);
         String mystr1 = "";
         int myval1 = 0;
@@ -3190,6 +3177,7 @@ public class InquiryDao {
             }
             resp = "success";
         }
+        DBConnection.closeConnection();
         return resp;
     }
 
