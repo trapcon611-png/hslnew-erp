@@ -63,7 +63,7 @@
 
 
 	<s:push value="pay1model">
-		<div style="width:  1050px; id="main">
+		<div style="width: 1050px;" id="main">
 	<table id="itemsTable" class="table table-striped table-bordered" cellspacing="0" width="100%">
 
 									<tbody>
@@ -79,11 +79,6 @@
 											<th id="VLsparename" ><label>Remaining Amount</label></th>
 										</tr>
 									</tbody>
-
-	<tr class="item-row">
-		
-							
-								
 								<s:iterator value="(spare_size).{# this}" status="stat">
 									<tr id="spare_size${top}" class="item-row"  >
 											
@@ -117,7 +112,7 @@
 									id="commamt" value="<s:property value="commision2[top]"/>"  readonly required/></td>
 									
 									<td><input style="width:150px;"  type="text" name="dpb.remaining_amount2"  class="form-control"
-									id="reamt" value="<s:property value="remaining_amount2[top]"/>"  onblur="CalculateTotal12();" /></td>
+									id="reamt" value="<s:property value="remaining_amount2[top]"/>"  onblur="CalculateTotal12(this);" /></td>
 									
 								
 									
@@ -127,7 +122,7 @@
 									id="commamt" value="<s:property value="remaining_amount2[top]"/>"  readonly required/></td>
 									
 									<td><input style="width:150px;"  type="text" name="dpb.remaining_amount2"  class="form-control"
-									id="reamt" value="<s:property value="commision2[top]"/>"   onblur="CalculateTotal12();" /></td>
+									id="reamt" value="<s:property value="commision2[top]"/>"   onblur="CalculateTotal12(this);" /></td>
 									 --%>
 									
 									<td hidden><input style="width:150px;"  type="hidden" name="dpb.commcheck"  

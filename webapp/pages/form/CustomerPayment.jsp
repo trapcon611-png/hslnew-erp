@@ -418,50 +418,34 @@ $("#deleteRow1").live('click',function(){
  </script>
 
 <Script type="text/javascript">
-function CalculateTotal12(v)
-{
-	 var total12 = 0;	
-	 try {
-		 var $traverse_row = $(v).parents('.item-row');
-			$i = $($traverse_row).find('#invcheck');
-			var isChecked = $(v).attr('checked');
-			if (isChecked == 'checked'){
-			
-			 $($i).val($(v).val());
-			 }else{
-		    
-			 $($i).val('');
-			 }
-	
-	
-	var amt15=0;
-	$('.item-row').each(function(i, row) {
-		
-		var $gstamt1temp = $(row).find('#reamt');
-		var $gstamt1 = $($gstamt1temp).val();
-		
-		
-		$mycec= $(row).find('#mycec');
-	 	 var isChecked = $($mycec).attr('checked');
-	 	 
-	 
-	 	 
-		 if (isChecked == 'checked'){
-			 amt15=Math.abs(amt15)+ Math.abs($gstamt1);
-			
-	 	 }
-		
-	});
-	
-	
-	 document.getElementById("dealer_payment_amt").value=amt15;
-	 document.getElementById("net_amount").value=amt15;
-	 
-	 
-	 }catch (e) {
-		 	
-		 }
-		 }
+function CalculateTotal12(v) {
+    try {
+        if (v && $(v).is(':checkbox')) {
+            var $traverse_row = $(v).parents('.item-row');
+            var $i = $($traverse_row).find('#invcheck');
+            if ($(v).prop('checked')) {
+                $($i).val($(v).val());
+            } else {
+                $($i).val('');
+            }
+        }
+        var amt15 = 0;
+        $('.item-row').each(function(i, row) {
+            var $mycec = $(row).find('#mycec');
+            if ($mycec.length > 0 && $mycec.prop('checked')) {
+                var val = parseFloat($(row).find('#reamt').val()) || 0;
+                amt15 += Math.abs(val);
+            }
+        });
+        amt15 = Math.round(amt15 * 100) / 100;
+        document.getElementById("dealer_payment_amt").value = amt15;
+        document.getElementById("net_amount").value = amt15;
+        var p5 = document.getElementById("p5");
+        if (p5) p5.value = amt15;
+    } catch (e) {
+        console.error("CalculateTotal12 error:", e);
+    }
+}
 	 
 function qqq(s){
 	 
@@ -531,7 +515,7 @@ String invoice_no=request.getParameter("invoice_no");
 										readonly="true" tabindex="1">
 							<input type="hidden" name="WithoutGrid" id="WithoutGrid">
 							<input type="hidden" name="WithGrid" id="WithGrid">
-							<input type="hidden" name="total_amount" id="total_amount" value="<%=total%>">
+							<input type="hidden" name="total_amount" id="total_amount" value="<%=total != null ? total : ""%>">
 							<input type="text" name="dpb.payment_date" class="form-control"
 											id="payment_date" size="30" onblur="FixShortDate(this);"
 											class="validate[required]"  cssClass="validate[required]"
@@ -543,7 +527,7 @@ String invoice_no=request.getParameter("invoice_no");
 						<div class="form-group">
 							<label class="control-label">Customer&nbsp;Name :</label>
 							<input type="text"  name="dpb.dealer_code" class="form-control"
-											id="dealer_code" onblur="FixShortDate(this);"
+											id="dealer_code"
 											class="validate[required]"  cssClass="validate[required]"
 											tabindex="2">
 								<input type="button" style="margin-left: 428px; margin-top: -32px;" name="Search" value="GO" class="btn btn-primary" onclick="showconfig();" />
@@ -555,7 +539,7 @@ String invoice_no=request.getParameter("invoice_no");
 						<div class="form-group">
 							<label class="control-label">Customer&nbsp;Name :</label>
 							<input type="text"  name="customer_name" class="form-control" 
-											id="customer_name" value="<%=customer_name%>">
+											id="customer_name" value="<%=customer_name != null ? customer_name : ""%>">
 						</div>
 						
 					</div>

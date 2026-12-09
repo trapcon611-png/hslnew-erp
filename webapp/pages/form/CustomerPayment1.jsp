@@ -192,53 +192,34 @@
 		}
 	 
 	 
-		function CalculateTotal12(v)
-		{
-			 var total12 = 0;	
-			 try {
-				 var $traverse_row = $(v).parents('.item-row');
-					$i = $($traverse_row).find('#invcheck');
-					var isChecked = $(v).attr('checked');
-					if (isChecked == 'checked'){
-					
-					 $($i).val($(v).val());
-					 }else{
-				    
-					 $($i).val('');
-					 }
-			
-			
-			var amt15=0;
-			$('.item-row').each(function(i, row) {
-				
-				var $gstamt1temp = $(row).find('#reamt');
-				var $gstamt1 = $($gstamt1temp).val();
-				
-				
-				$mycec= $(row).find('#mycec');
-			 	 var isChecked = $($mycec).attr('checked');
-			 	 
-			 
-			 	 
-				 if (isChecked == 'checked'){
-					 amt15=Math.abs(amt15)+ Math.abs($gstamt1);
-					
-			 	 }
-				 
-				
-				 
-				
-			});
-			
-			
-			 document.getElementById("total_amount").value=amt15;
-			 document.getElementById("net_amount").value=amt15;
-			 
-			 
-			 }catch (e) {
-				 	
-				 }
-				 }
+		function CalculateTotal12(v) {
+    try {
+        if (v && $(v).is(':checkbox')) {
+            var $traverse_row = $(v).parents('.item-row');
+            var $i = $($traverse_row).find('#invcheck');
+            if ($(v).prop('checked')) {
+                $($i).val($(v).val());
+            } else {
+                $($i).val('');
+            }
+        }
+        var amt15 = 0;
+        $('.item-row').each(function(i, row) {
+            var $mycec = $(row).find('#mycec');
+            if ($mycec.length > 0 && $mycec.prop('checked')) {
+                var val = parseFloat($(row).find('#reamt').val()) || 0;
+                amt15 += Math.abs(val);
+            }
+        });
+        amt15 = Math.round(amt15 * 100) / 100;
+        document.getElementById("total_amount").value = amt15;
+        document.getElementById("net_amount").value = amt15;
+        var p5 = document.getElementById("p5");
+        if (p5) p5.value = amt15;
+    } catch (e) {
+        console.error("CalculateTotal12 error:", e);
+    }
+}
 	 
 	 
 	 
@@ -319,7 +300,7 @@
 												<div class="form-group">
 													<label class="control-label">Customer Name:</label>
 													<input type="text" class="form-control" placeholder="Customer Name" name="dpb.customer_name" id="customer_name"   class="form-control" required>
-													<br><button id="go" onclick="showGrid();">Go</button>
+													<br><button type="button" id="go" onclick="showGrid();">Go</button>
 												</div>
 											</div>
 											

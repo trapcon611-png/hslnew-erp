@@ -63,7 +63,7 @@
 
 
 	<s:push value="psb">
-		<div style="width:  1050px; id="main">
+		<div style="width: 1050px;" id="main">
 <table id="itemsTable" class="table table-striped table-bordered" cellspacing="0" width="100%">
 
 									<tbody>
@@ -77,11 +77,6 @@
 											<th id="VLsparename" ><label>Remaining Amount</label></th>
 										</tr>
 									</tbody>
-
-<tr class="item-row">
-		
-							
-								
 								<s:iterator value="(sparesize).{# this}" status="stat">
 									<tr id="sparesize${top}" class="item-row"  >
 											
@@ -106,7 +101,7 @@
 									id="tot" value="<s:property value="totamt1[top]"/>" /></td>	
 																	
 									<td><input style="width:150px;"  type="text" name="dpb.reamt1"  class="form-control"
-									id="reamt" value="<s:property value="reamt1[top]"/>"  onblur="CalculateTotal12();" /></td>													
+									id="reamt" value="<s:property value="reamt1[top]"/>"  onblur="CalculateTotal12(this);" /></td>													
 <td><input style="width:150px;"  type="hidden" name="dpb.invcheck"  
 									id="invcheck" value="" /></td>
 	
