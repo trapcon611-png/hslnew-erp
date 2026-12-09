@@ -107,7 +107,7 @@ public class LRform_Dao {
                 if (resultSet1.next()) {
                     response = String.valueOf(resultSet1.getString("model")) + "^" + resultSet1.getString("vehicle_no") + "^" + resultSet1.getString("cust_name");
                 }
-                PreparedStatement preparedStatement1 = connection.prepareStatement("select SUM(Cast( remaining_amount as DECIMAL(10,2)))  from invoice where  vehicle_no='" + vehicleno1 + "' ");
+                PreparedStatement preparedStatement1 = connection.prepareStatement("select SUM(Cast( remaining_amount as DECIMAL(10,2))) as amt from invoice where  vehicle_no='" + vehicleno1 + "' ");
                 System.out.println("preparedStatement1 " + preparedStatement1);
                 ResultSet rs112 = preparedStatement1.executeQuery();
                 String pendingamt = "";
@@ -901,7 +901,7 @@ public class LRform_Dao {
         }
         catch (Exception e) {
             e.printStackTrace();
-            return "sufficient";
+            return "insufficient";
         }
     }
 

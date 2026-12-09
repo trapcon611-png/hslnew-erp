@@ -222,10 +222,10 @@ public class DeliveryDoneDao {
             drv_code = drv[1];
         }
         if (!cust_code.equals("")) {
-            cond = "  and customer_no like '%" + cust_code + "%' ";
+            cond += "  and customer_no like '%" + cust_code + "%' ";
         }
         if (!drv_code.equals("")) {
-            cond = "  and driver_code like '%" + drv_code + "%' ";
+            cond += "  and driver_code like '%" + drv_code + "%' ";
         }
         ArrayList<DeliveryModel> list = new ArrayList<DeliveryModel>();
         try {
@@ -521,6 +521,7 @@ public class DeliveryDoneDao {
                 }
                 deliverymodel.setTransporter_code(trans_code);
                 pst2.setString(12, trans_code);
+                pst2.setString(13, date);
                 int c1 = pst2.executeUpdate();
                 System.out.println("c1 : " + c1);
                 PreparedStatement pst3 = this.conn.prepareStatement("insert into transportercreditdebit(Customercode, date, trip_id, updown_id, LR_no, source, destination,  Amount, Name, Documentsno, Typecode, type, billno, transporter_code) values(?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
@@ -541,7 +542,7 @@ public class DeliveryDoneDao {
                 pst3.setString(9, transporter_name);
                 pst3.setString(10, deliverymodel.getCommision_id());
                 pst3.setString(11, "101");
-                pst3.setString(12, "Debit");
+                pst3.setString(12, "Credit");
                 pst3.setString(13, deliverymodel.getBill_no());
                 pst3.setString(14, deliverymodel.getTransporter_code());
                 int c2 = pst3.executeUpdate();
@@ -1410,7 +1411,7 @@ public class DeliveryDoneDao {
             int js = 0;
             pst41 = con.prepareStatement(q1);
             int j12 = 0;
-            while (j12 < 2) {
+            while (j12 < 3) {
                 if (j12 == 0) {
                     pst41.setString(1, deliverymodel.getInvoiceno());
                     pst41.setString(2, "IGST");
@@ -2600,16 +2601,16 @@ public class DeliveryDoneDao {
             boolean sno = true;
             String cond = "";
             if (!trip_id.equals("")) {
-                cond = "  and trip_id like '%" + trip_id + "%' ";
+                cond += "  and trip_id like '%" + trip_id + "%' ";
             }
             if (!source.equals("")) {
-                cond = "  and source like '%" + source + "%' ";
+                cond += "  and source like '%" + source + "%' ";
             }
             if (!destination.equals("")) {
-                cond = "  and destination like '%" + destination + "%' ";
+                cond += "  and destination like '%" + destination + "%' ";
             }
             if (!drv_code.equals("")) {
-                cond = "  and driver_code like '%" + drv_code + "%' ";
+                cond += "  and driver_code like '%" + drv_code + "%' ";
             }
             PreparedStatement pst = this.conn.prepareStatement("select distinct trip_id from lr");
             ResultSet rs = pst.executeQuery();
@@ -2775,7 +2776,7 @@ public class DeliveryDoneDao {
         boolean sno = true;
         String cond = "";
         if (!vehicle_no.equals("")) {
-            cond = "  and vehicle_no like '%" + vehicle_no + "%' ";
+            cond += "  and vehicle_no like '%" + vehicle_no + "%' ";
         }
         ArrayList<DeliveryModel> list = new ArrayList<DeliveryModel>();
         try {
@@ -2785,7 +2786,7 @@ public class DeliveryDoneDao {
             while (rs.next()) {
                 DeliveryModel model = new DeliveryModel();
                 model.setVehicle_no(rs.getString(1));
-                PreparedStatement pst1 = this.conn.prepareStatement("select sum(exp_amount) from issue_expenses where vehicle_no = '" + rs.getString(1) + "'");
+                PreparedStatement pst1 = this.conn.prepareStatement("select sum(exp_amount) from issue_expenses where vehicle_no = '" + rs.getString(1) + "' and date between '" + from_date + "' and '" + to_date + "'");
                 ResultSet rs1 = pst1.executeQuery();
                 System.out.println("pst1: " + pst1);
                 if (rs1.next()) {
@@ -2799,7 +2800,7 @@ public class DeliveryDoneDao {
                 double total_expense = Double.parseDouble(model.getTrip_expense());
                 model.setTotal_expense(String.valueOf(total_expense));
                 double total = 0.0;
-                PreparedStatement pst5 = this.conn.prepareStatement("select sum(total_amount) from lr where vehicle_no = '" + rs.getString(1) + "'");
+                PreparedStatement pst5 = this.conn.prepareStatement("select sum(total_amount) from lr where vehicle_no = '" + rs.getString(1) + "' and date between '" + from_date + "' and '" + to_date + "'");
                 ResultSet rs5 = pst5.executeQuery();
                 System.out.println("pst5: " + pst5);
                 if (rs5.next()) {
@@ -2807,7 +2808,7 @@ public class DeliveryDoneDao {
                     total = Double.parseDouble(model.getTotal_amount());
                 }
                 double comm_total = 0.0;
-                PreparedStatement pst05 = this.conn.prepareStatement("select distinct LR_no from lr where vehicle_no = '" + model.getVehicle_no() + "'");
+                PreparedStatement pst05 = this.conn.prepareStatement("select distinct LR_no from lr where vehicle_no = '" + model.getVehicle_no() + "' and date between '" + from_date + "' and '" + to_date + "'");
                 ResultSet rs05 = pst05.executeQuery();
                 while (rs05.next()) {
                     PreparedStatement pst005 = this.conn.prepareStatement("select sum(commission_amount) from commission where LR_no = '" + rs05.getString(1) + "'");
@@ -2859,19 +2860,19 @@ public class DeliveryDoneDao {
                 if (rs2.next()) {
                     model.setCgst25(rs2.getString("nmt"));
                 }
-                PreparedStatement pst3 = this.conn.prepareStatement("select SUM(cgstamount) as nmt FROM invoice_tax_details WHERE invoice_no=? and cgstrate='6.0' group by  invoice_no");
+                PreparedStatement pst3 = this.conn.prepareStatement("select SUM(cgstamount) as nmt FROM invoice_tax_details WHERE invoice_no=? and cgstrate IN ('6','6.0') group by  invoice_no");
                 pst3.setString(1, model.getInvoiceno());
                 ResultSet rs3 = pst3.executeQuery();
                 if (rs3.next()) {
                     model.setCgst6(rs3.getString("nmt"));
                 }
-                PreparedStatement pst4 = this.conn.prepareStatement("select SUM(cgstamount) as nmt FROM invoice_tax_details WHERE invoice_no=? and cgstrate='9.0' group by  invoice_no");
+                PreparedStatement pst4 = this.conn.prepareStatement("select SUM(cgstamount) as nmt FROM invoice_tax_details WHERE invoice_no=? and cgstrate IN ('9','9.0') group by  invoice_no");
                 pst4.setString(1, model.getInvoiceno());
                 ResultSet rs4 = pst4.executeQuery();
                 if (rs4.next()) {
                     model.setCgst9(rs4.getString("nmt"));
                 }
-                PreparedStatement pst5 = this.conn.prepareStatement("select SUM(cgstamount) as nmt FROM invoice_tax_details WHERE invoice_no=? and cgstrate='14.0' group by  invoice_no");
+                PreparedStatement pst5 = this.conn.prepareStatement("select SUM(cgstamount) as nmt FROM invoice_tax_details WHERE invoice_no=? and cgstrate IN ('14','14.0') group by  invoice_no");
                 pst5.setString(1, model.getInvoiceno());
                 ResultSet rs5 = pst5.executeQuery();
                 if (rs5.next()) {
@@ -2883,19 +2884,19 @@ public class DeliveryDoneDao {
                 if (rs6.next()) {
                     model.setSgst25(rs6.getString("nmt"));
                 }
-                PreparedStatement pst7 = this.conn.prepareStatement("select SUM(sgstamount) as nmt FROM invoice_tax_details WHERE invoice_no=? and sgstrate='6.0' group by  invoice_no");
+                PreparedStatement pst7 = this.conn.prepareStatement("select SUM(sgstamount) as nmt FROM invoice_tax_details WHERE invoice_no=? and sgstrate IN ('6','6.0') group by  invoice_no");
                 pst7.setString(1, model.getInvoiceno());
                 ResultSet rs7 = pst7.executeQuery();
                 if (rs7.next()) {
                     model.setSgst6(rs7.getString("nmt"));
                 }
-                PreparedStatement pst8 = this.conn.prepareStatement("select SUM(sgstamount) as nmt FROM invoice_tax_details WHERE invoice_no=? and sgstrate='9.0' group by  invoice_no");
+                PreparedStatement pst8 = this.conn.prepareStatement("select SUM(sgstamount) as nmt FROM invoice_tax_details WHERE invoice_no=? and sgstrate IN ('9','9.0') group by  invoice_no");
                 pst8.setString(1, model.getInvoiceno());
                 ResultSet rs8 = pst8.executeQuery();
                 if (rs8.next()) {
                     model.setSgst9(rs8.getString("nmt"));
                 }
-                PreparedStatement pst9 = this.conn.prepareStatement("select SUM(sgstamount) as nmt FROM invoice_tax_details WHERE invoice_no=? and sgstrate='14.0' group by  invoice_no");
+                PreparedStatement pst9 = this.conn.prepareStatement("select SUM(sgstamount) as nmt FROM invoice_tax_details WHERE invoice_no=? and sgstrate IN ('14','14.0') group by  invoice_no");
                 pst9.setString(1, model.getInvoiceno());
                 ResultSet rs9 = pst9.executeQuery();
                 if (rs9.next()) {
@@ -2960,19 +2961,19 @@ public class DeliveryDoneDao {
             boolean sno = true;
             String cond = "";
             if (!trip_id.equals("")) {
-                cond = "  and trip_id like '%" + trip_id + "%' ";
+                cond += "  and trip_id like '%" + trip_id + "%' ";
             }
             if (!updown_id.equals("")) {
-                cond = "  and updown_id like '%" + updown_id + "%' ";
+                cond += "  and updown_id like '%" + updown_id + "%' ";
             }
             if (!source.equals("")) {
-                cond = "  and source like '%" + source + "%' ";
+                cond += "  and source like '%" + source + "%' ";
             }
             if (!destination.equals("")) {
-                cond = "  and destination like '%" + destination + "%' ";
+                cond += "  and destination like '%" + destination + "%' ";
             }
             if (!drv_code.equals("")) {
-                cond = "  and driver_code like '%" + drv_code + "%' ";
+                cond += "  and driver_code like '%" + drv_code + "%' ";
             }
             PreparedStatement pst = this.conn.prepareStatement("select distinct updown_id from lr");
             ResultSet rs = pst.executeQuery();
@@ -3038,25 +3039,25 @@ public class DeliveryDoneDao {
             boolean sno = true;
             String cond = "";
             if (!trip_id.equals("")) {
-                cond = "  and trip_id like '%" + trip_id + "%' ";
+                cond += "  and trip_id like '%" + trip_id + "%' ";
             }
             if (!updown_id.equals("")) {
-                cond = "  and updown_id like '%" + updown_id + "%' ";
+                cond += "  and updown_id like '%" + updown_id + "%' ";
             }
             if (!lr_number.equals("")) {
-                cond = "  and LR_no like '%" + lr_number + "%' ";
+                cond += "  and LR_no like '%" + lr_number + "%' ";
             }
             if (!source.equals("")) {
-                cond = "  and source like '%" + source + "%' ";
+                cond += "  and source like '%" + source + "%' ";
             }
             if (!destination.equals("")) {
-                cond = "  and destination like '%" + destination + "%' ";
+                cond += "  and destination like '%" + destination + "%' ";
             }
             if (!drv_code.equals("")) {
-                cond = "  and driver_code like '%" + drv_code + "%' ";
+                cond += "  and driver_code like '%" + drv_code + "%' ";
             }
             if (!cust_code.equals("")) {
-                cond = "  and customer_no like '%" + cust_code + "%' ";
+                cond += "  and customer_no like '%" + cust_code + "%' ";
             }
             PreparedStatement pst = this.conn.prepareStatement("select distinct LR_no from lr");
             ResultSet rs = pst.executeQuery();
