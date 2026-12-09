@@ -1,0 +1,10 @@
+*.class
+*.jar
+*.war
+patched_classes/
+*hslnew.sql
+*backup*.sql
+**/DBConnection.java
+images/
+PathologyReport/
+*.log
